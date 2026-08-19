@@ -1,534 +1,204 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import '../application/app_runtime_state.dart';
 import '../application/application_runtime.dart';
 import '../domain/app_mode.dart';
 import '../domain/transmission_interval.dart';
 
-/// Minimal mode selection screen shown at application startup.
-class ModeSelectionScreen extends StatefulWidget {
-  final ApplicationRuntime app;
+class LocyabHomeScreen extends StatelessWidget {
+  final ApplicationRuntime application;
 
-  const ModeSelectionScreen({super.key, required this.app});
-
-  @override
-  State<ModeSelectionScreen> createState() => _ModeSelectionScreenState();
-}
-
-class _ModeSelectionScreenState extends State<ModeSelectionScreen> {
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Locyab')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('Choose your mode', style: TextStyle(fontSize: 20)),
-            const SizedBox(height: 32),
-            ElevatedButton(
-              onPressed: () => _selectMode(context, AppMode.client),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-              ),
-              child: const Text('Client'),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => _selectMode(context, AppMode.server),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-              ),
-              child: const Text('Server'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _selectMode(BuildContext context, AppMode mode) async {
-    await widget.app.switchToClient();
-    if (mode == AppMode.client) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ClientScreen(app: widget.app)),
-      );
-    } else {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ServerScreen(app: widget.app)),
-      );
-    }
-  }
-}
-
-/// Minimal Client mode screen — exercises the real Client runtime.
-class ClientScreen extends StatefulWidget {
-  final ApplicationRuntime app;
-
-  const ClientScreen({super.key, required this.app});
-
-  @override
-  State<ClientScreen> createState() => _ClientScreenState();
-}
-
-class _ClientScreenState extends State<ClientScreen> {
-  final _phoneController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _loadPhoneNumber();
-    widget.app.stateStream.listen((_) => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _phoneController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadPhoneNumber() async {
-    final phone = await widget.app.getServerPhoneNumber();
-    if (phone != null && mounted) {
-      _phoneController.text = phone;
-    }
-  }
+  const LocyabHomeScreen({super.key, required this.application});
 
   @override
   Widget build(BuildContext context) {
-    final clientState = widget.app.clientState;
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Client'),
+        title: const Text('Locyab'),
         actions: [
           TextButton(
-            onPressed: () => _showModeSwitchDialog(context),
-            child: const Text('Switch to Server'),
+            onPressed: () => application.switchToClient(),
+            child: const Text('Client'),
+          ),
+          TextButton(
+            onPressed: () => application.switchToServer(),
+            child: const Text('Server'),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildPhoneSection(),
-            const SizedBox(height: 16),
-            _buildLocationSection(clientState),
-            const SizedBox(height: 16),
-            _buildIntervalSection(),
-            const SizedBox(height: 16),
-            _buildControlSection(clientState),
-            const SizedBox(height: 16),
-            _buildStatusSection(clientState),
-          ],
-        ),
-      ),
+      body: _buildBody(context),
     );
   }
 
-  Widget _buildPhoneSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Server phone number',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _phoneController,
-          keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(
-            hintText: '+1234567890',
-            border: OutlineInputBorder(),
+  Widget _buildBody(BuildContext context) {
+    if (application.mode == AppMode.client) {
+      return _buildClient(context);
+    } else {
+      return _buildServer(context);
+    }
+  }
+
+  Widget _buildClient(BuildContext context) {
+    final state = application.clientState;
+    final interval = application.transmissionInterval;
+    final serverPhone = application.serverPhoneNumber;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Mode: Client',
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
-          onSubmitted: (_) => _savePhone(),
-        ),
-        const SizedBox(height: 8),
-        TextButton(onPressed: _savePhone, child: const Text('Save')),
-      ],
-    );
-  }
-
-  Widget _buildLocationSection(ClientTransmissionState state) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Current location',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: state.lastKnownLocation != null
-              ? Text(
-                  '${state.lastKnownLocation!.latitude.toStringAsFixed(6)},'
-                  '${state.lastKnownLocation!.longitude.toStringAsFixed(6)}',
-                  style: const TextStyle(fontSize: 16),
-                )
-              : const Text(
-                  'No location available',
-                  style: TextStyle(color: Colors.grey),
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildIntervalSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Transmission interval',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        StatefulBuilder(
-          builder: (context, setInnerState) {
-            final current = widget.app.getTransmissionInterval();
-            return Wrap(
-              spacing: 8,
-              children: [
-                _intervalOption(
-                  '5 min',
-                  TransmissionInterval.fromMinutes(5),
-                  current,
-                  setInnerState,
-                ),
-                _intervalOption(
-                  '15 min',
-                  TransmissionInterval.fromMinutes(15),
-                  current,
-                  setInnerState,
-                ),
-                _intervalOption(
-                  '30 min',
-                  TransmissionInterval.fromMinutes(30),
-                  current,
-                  setInnerState,
-                ),
-                _intervalOption(
-                  '1 hour',
-                  TransmissionInterval.fromMinutes(60),
-                  current,
-                  setInnerState,
-                ),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _intervalOption(
-    String label,
-    TransmissionInterval interval,
-    TransmissionInterval? current,
-    void Function() onChanged,
-  ) {
-    final isSelected = current != null && current.seconds == interval.seconds;
-    return ChoiceChip(
-      label: Text(label),
-      selected: isSelected,
-      onSelected: (_) {
-        if (!isSelected) {
-          widget.app.setTransmissionInterval(interval);
-          onChanged();
-        }
-      },
-    );
-  }
-
-  Widget _buildControlSection(ClientTransmissionState state) {
-    final isActive = state.isActive;
-    final isTransmitting = state.isTransmitting;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Control', style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            ElevatedButton(
-              onPressed: isActive && !isTransmitting
-                  ? () => widget.app.stopTransmission()
-                  : null,
-              child: const Text('Stop'),
+          const SizedBox(height: 8),
+          Text('Status: ${state.statusMessage}'),
+          const SizedBox(height: 8),
+          if (state.lastKnownLocation != null)
+            Text(
+              'Location: ${state.lastKnownLocation!.latitude.toStringAsFixed(6)}, '
+              '${state.lastKnownLocation!.longitude.toStringAsFixed(6)}',
             ),
-            const SizedBox(width: 8),
-            ElevatedButton(
-              onPressed: !isActive ? () => widget.app.startTransmission() : null,
-              child: const Text('Start'),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStatusSection(ClientTransmissionState state) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Status', style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: _statusColor(state),
-            borderRadius: BorderRadius.circular(8),
+          const SizedBox(height: 8),
+          Text('Last sent: ${state.lastSentAt?.toString() ?? "never"}'),
+          const SizedBox(height: 16),
+          const Text(
+            'Server Phone Number:',
+            style: TextStyle(fontWeight: FontWeight.bold),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 4),
+          Row(
             children: [
-              Text(_statusLabel(state),
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
-              if (state.errorMessage != null) ...[
-                const SizedBox(height: 4),
-                Text(state.errorMessage!,
-                    style: const TextStyle(color: Colors.red, fontSize: 12)),
-              ],
-              if (state.lastSentAt != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  'Last sent: ${state.lastSentAt}',
-                  style: const TextStyle(fontSize: 12),
+              Expanded(
+                child: TextField(
+                  controller: TextEditingController(text: serverPhone ?? ''),
+                  decoration: const InputDecoration(
+                    hintText: '+123****7890',
+                    prefixText: '+',
+                  ),
+                  onSubmitted: (value) {
+                    application.updateServerPhoneNumber(value);
+                  },
                 ),
-              ],
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: serverPhone != null && serverPhone.isNotEmpty
+                    ? () => application.updateServerPhoneNumber('')
+                    : null,
+                child: const Text('Clear'),
+              ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-
-  Color _statusColor(ClientTransmissionState state) {
-    switch (state.kind) {
-      case ClientTransmissionStateKind.idle:
-        return Colors.green.shade100;
-      case ClientTransmissionStateKind.acquiringLocation:
-      case ClientTransmissionStateKind.sendingSms:
-        return Colors.blue.shade100;
-      case ClientTransmissionStateKind.sent:
-        return Colors.green.shade100;
-      case ClientTransmissionStateKind.failed:
-        return Colors.red.shade100;
-      case ClientTransmissionStateKind.stopped:
-        return Colors.grey.shade200;
-      case ClientTransmissionStateKind.configurationError:
-        return Colors.orange.shade100;
-    }
-  }
-
-  String _statusLabel(ClientTransmissionState state) {
-    switch (state.kind) {
-      case ClientTransmissionStateKind.idle:
-        return 'Idle — ready to transmit';
-      case ClientTransmissionStateKind.acquiringLocation:
-        return 'Acquiring location...';
-      case ClientTransmissionStateKind.sendingSms:
-        return 'Sending SMS...';
-      case ClientTransmissionStateKind.sent:
-        return 'Sent successfully';
-      case ClientTransmissionStateKind.failed:
-        return 'Transmission failed';
-      case ClientTransmissionStateKind.stopped:
-        return 'Stopped';
-      case ClientTransmissionStateKind.configurationError:
-        return 'Configuration error';
-    }
-  }
-
-  Future<void> _savePhone() async {
-    final phone = _phoneController.text.trim();
-    if (phone.isEmpty) return;
-    await widget.app.setServerPhoneNumber(phone);
-    setState(() {});
-  }
-
-  void _showModeSwitchDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Switch mode'),
-        content: const Text('Switch to Server mode?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+          const SizedBox(height: 16),
+          const Text(
+            'Transmission Interval:',
+            style: TextStyle(fontWeight: FontWeight.bold),
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              widget.app.switchToServer();
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => ServerScreen(app: widget.app)),
-              );
+          const SizedBox(height: 4),
+          DropdownButton<TransmissionInterval>(
+            value: _intervalOption(interval),
+            isExpanded: true,
+            items: [
+              _dropdownItem(TransmissionInterval.fromMinutes(1), '1 min'),
+              _dropdownItem(TransmissionInterval.fromMinutes(5), '5 min'),
+              _dropdownItem(TransmissionInterval.fromMinutes(15), '15 min'),
+              _dropdownItem(TransmissionInterval.fromMinutes(30), '30 min'),
+              _dropdownItem(TransmissionInterval.fromMinutes(60), '1 hour'),
+              _dropdownItem(TransmissionInterval.fromMinutes(120), '2 hours'),
+              _dropdownItem(TransmissionInterval.fromMinutes(600), '10 hours'),
+              _dropdownItem(TransmissionInterval.fromMinutes(1440), '1 day'),
+            ],
+            onChanged: (TransmissionInterval? value) {
+              if (value != null) {
+                application.updateTransmissionInterval(value);
+              }
             },
-            child: const Text('Switch'),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              ElevatedButton.icon(
+                onPressed: () => application.startTransmission(),
+                icon: const Icon(Icons.play_arrow),
+                label: const Text('Start'),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: () => application.stopTransmission(),
+                icon: const Icon(Icons.stop),
+                label: const Text('Stop'),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
-}
 
-/// Minimal Server mode screen — exercises the real Server runtime.
-class ServerScreen extends StatefulWidget {
-  final ApplicationRuntime app;
+  Widget _buildServer(BuildContext context) {
+    final state = application.serverState;
 
-  const ServerScreen({super.key, required this.app});
-
-  @override
-  State<ServerScreen> createState() => _ServerScreenState();
-}
-
-class _ServerScreenState extends State<ServerScreen> {
-  @override
-  void initState() {
-    super.initState();
-    widget.app.stateStream.listen((_) => setState(() {}));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final serverState = widget.app.serverState;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Server'),
-        actions: [
-          TextButton(
-            onPressed: () => _showModeSwitchDialog(context),
-            child: const Text('Switch to Client'),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Mode: Server',
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildStatusSection(serverState),
-            const SizedBox(height: 16),
-            _buildLocationSection(serverState),
-            const SizedBox(height: 16),
-            _buildStatsSection(serverState),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusSection(ServerReceiveState state) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Receive status',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: _statusColor(state),
-            borderRadius: BorderRadius.circular(8),
+          const SizedBox(height: 8),
+          Text('Status: ${state.statusMessage}'),
+          const SizedBox(height: 8),
+          if (state.lastValidLocation != null)
+            Text(
+              'Latest Location: ${state.lastValidLocation!.latitude.toStringAsFixed(6)}, '
+              '${state.lastValidLocation!.longitude.toStringAsFixed(6)}',
+            ),
+          const SizedBox(height: 8),
+          if (state.lastReceivedAt != null)
+            Text('Last Received: ${_formatDateTime(state.lastReceivedAt!)}'),
+          const SizedBox(height: 8),
+          Text('Messages Received: ${state.validMessagesReceived}'),
+          const SizedBox(height: 8),
+          if (state.lastSender != null) Text('From: ${state.lastSender}'),
+          const SizedBox(height: 16),
+          const Text(
+            'Listen for SMS:',
+            style: TextStyle(fontWeight: FontWeight.bold),
           ),
-          child: Text(state.statusMessage, style: const TextStyle(fontSize: 14)),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLocationSection(ServerReceiveState state) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Latest Client location',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: state.lastValidLocation != null
-              ? Column(
-                  children: [
-                    Text(
-                      'Latitude: ${state.lastValidLocation!.latitude.toStringAsFixed(6)}',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                    Text(
-                      'Longitude: ${state.lastValidLocation!.longitude.toStringAsFixed(6)}',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ],
-                )
-              : const Text(
-                  'No location received yet',
-                  style: TextStyle(color: Colors.grey),
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStatsSection(ServerReceiveState state) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Statistics', style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Text('Valid messages received: ${state.validMessagesReceived}'),
-        if (state.lastReceivedAt != null)
-          Text('Last received: ${state.lastReceivedAt}'),
-        if (state.lastSender != null) Text('Last sender: ${state.lastSender}'),
-      ],
-    );
-  }
-
-  Color _statusColor(ServerReceiveState state) {
-    switch (state.kind) {
-      case ServerReceiveStateKind.listening:
-        return Colors.blue.shade100;
-      case ServerReceiveStateKind.validLocationReceived:
-        return Colors.green.shade100;
-      case ServerReceiveStateKind.invalidMessage:
-        return Colors.orange.shade100;
-      case ServerReceiveStateKind.receiveError:
-        return Colors.red.shade100;
-    }
-  }
-
-  void _showModeSwitchDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Switch mode'),
-        content: const Text('Switch to Client mode?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              widget.app.switchToClient();
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => ClientScreen(app: widget.app)),
-              );
+          const SizedBox(height: 4),
+          SwitchListTile(
+            title: const Text('Enable Listening'),
+            value: state.isListening,
+            onChanged: (value) {
+              if (value) {
+                application.startListening();
+              } else {
+                application.stopListening();
+              }
             },
-            child: const Text('Switch'),
           ),
         ],
       ),
     );
+  }
+
+  TransmissionInterval _intervalOption(TransmissionInterval? current) {
+    return current ?? TransmissionInterval.fromMinutes(5);
+  }
+
+  DropdownMenuItem<TransmissionInterval> _dropdownItem(
+    TransmissionInterval value,
+    String label,
+  ) {
+    return DropdownMenuItem<TransmissionInterval>(
+      value: value,
+      child: Text(label),
+    );
+  }
+
+  String _formatDateTime(DateTime dt) {
+    return '${dt.year}/${dt.month}/${dt.day} ${dt.hour}:${dt.minute}:${dt.second}';
   }
 }

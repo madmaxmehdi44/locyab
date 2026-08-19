@@ -3,7 +3,6 @@ import '../application/app_runtime_state.dart';
 import '../application/client_runtime.dart';
 import '../application/server_runtime.dart';
 import '../domain/app_mode.dart';
-import '../domain/lat_lng.dart';
 import '../domain/transmission_interval.dart';
 import '../services/location_service.dart';
 import '../services/persistence_service.dart';
@@ -13,15 +12,12 @@ import '../services/sms_service.dart';
 /// Client and Server runtimes.
 class ApplicationRuntime {
   final LocationService _locationService;
-  final SmsService _smsService;
-  final PersistenceService _persistence;
-
   final ClientRuntime _clientRuntime;
   final ServerRuntime _serverRuntime;
+  final PersistenceService _persistence;
 
   AppMode _mode = AppMode.client;
   AppRuntimeState _state = const AppRuntimeState.uninitialized();
-  bool _isInitialized = false;
 
   final _stateController = StreamController<AppRuntimeState>.broadcast();
   Stream<AppRuntimeState> get stateStream => _stateController.stream;
@@ -31,37 +27,46 @@ class ApplicationRuntime {
   ClientTransmissionState get clientState => _clientRuntime.state;
   ServerReceiveState get serverState => _serverRuntime.state;
 
+  /// Cached server phone number from persistence.
+  String? get serverPhoneNumber => _cachedServerPhone;
+  String? _cachedServerPhone;
+
+  /// Cached transmission interval from persistence.
+  TransmissionInterval? get transmissionInterval => _cachedInterval;
+  TransmissionInterval? _cachedInterval;
+
   ApplicationRuntime({
     required LocationService locationService,
     required SmsService smsService,
     required PersistenceService persistence,
-  })  : _locationService = locationService,
-        _smsService = smsService,
-        _persistence = persistence,
-        _clientRuntime = ClientRuntime(
-          locationService: locationService,
-          smsService: smsService,
-          persistence: persistence,
-        ),
-        _serverRuntime = ServerRuntime(
-          smsService: smsService,
-          persistence: persistence,
-        );
+  }) : _locationService = locationService,
+       _persistence = persistence,
+       _clientRuntime = ClientRuntime(
+         locationService: locationService,
+         smsService: smsService,
+         persistence: persistence,
+       ),
+       _serverRuntime = ServerRuntime(
+         smsService: smsService,
+         persistence: persistence,
+       );
 
-  /// Initializes the application: loads persisted mode and delegates to runtime.
+  /// Initializes the application: loads persisted mode and configuration.
   Future<void> initialize() async {
     final savedMode = await _persistence.getMode();
     if (savedMode != null) {
       _mode = savedMode;
     }
 
+    _cachedServerPhone = await _persistence.getServerPhoneNumber();
+    _cachedInterval = await _persistence.getTransmissionInterval();
+
     if (_mode == AppMode.client) {
-      _state = _state.copyWith(clientState: _clientRuntime.state);
+      await _clientRuntime.initialize();
     } else {
-      _state = _state.copyWith(serverState: _serverRuntime.state);
+      await _serverRuntime.initialize();
     }
 
-    _isInitialized = true;
     _emitState();
   }
 
@@ -88,37 +93,48 @@ class ApplicationRuntime {
     _emitState();
   }
 
-  /// Client mode controls.
+  /// Starts client location transmission.
   Future<void> startTransmission() async {
     await _clientRuntime.start();
     _updateState();
     _emitState();
   }
 
-  Future<void> stopTransmission() {
+  /// Stops client location transmission.
+  void stopTransmission() {
     _clientRuntime.stop();
     _updateState();
     _emitState();
   }
 
-  Future<void> setServerPhoneNumber(String phoneNumber) async {
+  /// Updates the Server phone number.
+  Future<void> updateServerPhoneNumber(String phoneNumber) async {
     await _clientRuntime.updateServerPhoneNumber(phoneNumber);
+    _cachedServerPhone = phoneNumber.isEmpty ? null : phoneNumber;
     _updateState();
     _emitState();
   }
 
-  Future<String?> getServerPhoneNumber() async {
-    return await _persistence.getServerPhoneNumber();
-  }
-
-  Future<void> setTransmissionInterval(TransmissionInterval interval) async {
+  /// Updates the transmission interval.
+  Future<void> updateTransmissionInterval(TransmissionInterval interval) async {
     await _clientRuntime.updateTransmissionInterval(interval);
+    _cachedInterval = interval;
     _updateState();
     _emitState();
   }
 
-  TransmissionInterval? getTransmissionInterval() {
-    return _clientRuntime.state.currentInterval;
+  /// Server mode: starts listening for incoming SMS.
+  Future<void> startListening() async {
+    await _serverRuntime.start();
+    _updateState();
+    _emitState();
+  }
+
+  /// Server mode: stops listening for incoming SMS.
+  void stopListening() {
+    _serverRuntime.stop();
+    _updateState();
+    _emitState();
   }
 
   /// Cleans up all resources.
@@ -130,15 +146,9 @@ class ApplicationRuntime {
 
   void _updateState() {
     if (_mode == AppMode.client) {
-      _state = AppRuntimeState(
-        mode: _mode,
-        clientState: _clientRuntime.state,
-      );
+      _state = AppRuntimeState(mode: _mode, clientState: _clientRuntime.state);
     } else {
-      _state = AppRuntimeState(
-        mode: _mode,
-        serverState: _serverRuntime.state,
-      );
+      _state = AppRuntimeState(mode: _mode, serverState: _serverRuntime.state);
     }
   }
 

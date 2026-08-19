@@ -33,21 +33,6 @@ class IncomingSms {
   int get hashCode => Object.hash(sender, body, timestampMillis);
 }
 
-/// Platform permission state for SMS.
-enum SmsPermissionState {
-  /// Permission not yet requested.
-  notDetermined,
-
-  /// Permission granted.
-  granted,
-
-  /// Permission denied (can be re-requested).
-  denied,
-
-  /// Permission permanently denied (must use system settings).
-  permanentlyDenied,
-}
-
 /// Data for a single SMS segment from a multipart message.
 ///
 /// Used for assembling multipart SMS on the Dart side.
@@ -184,8 +169,6 @@ class SmsMultipartAssembler {
       return SmsAssemblyState.incomplete;
     }
 
-    // Determine how many segments we expect.
-    // Use the maximum totalSegments from any received segment for this reference.
     final expectedTotal = segments.values
         .map((s) => s.totalSegments)
         .reduce((a, b) => a > b ? a : b);
@@ -193,12 +176,10 @@ class SmsMultipartAssembler {
     final indices = segments.keys.toList(growable: false);
     if (indices.isEmpty) return SmsAssemblyState.incomplete;
 
-    // If we have fewer actual segments than expectedTotal, incomplete.
     if (indices.length < expectedTotal) {
       return SmsAssemblyState.incomplete;
     }
 
-    // Check for gaps in the range [0, expectedTotal-1].
     for (var i = 0; i < expectedTotal; i++) {
       if (!segments.containsKey(i)) {
         return SmsAssemblyState.failed;

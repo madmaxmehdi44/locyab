@@ -42,8 +42,8 @@ class ServerRuntime {
   ServerRuntime({
     required SmsService smsService,
     required PersistenceService persistence,
-  })  : _smsService = smsService,
-        _persistence = persistence;
+  }) : _smsService = smsService,
+       _persistence = persistence;
 
   /// Initializes the server by starting to listen for incoming SMS.
   ///
@@ -141,9 +141,7 @@ class ServerRuntime {
   Future<void> _persistLocation(LatLng location, DateTime timestamp) async {
     try {
       await _persistence.saveLastLocation(location);
-      await _persistence.saveLastUpdateTime(
-        timestamp.millisecondsSinceEpoch,
-      );
+      await _persistence.saveLastUpdateTime(timestamp.millisecondsSinceEpoch);
     } catch (e) {
       // Don't crash — persistence failure shouldn't affect receive processing
       // The in-memory state is already updated
