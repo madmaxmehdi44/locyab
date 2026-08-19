@@ -1,6 +1,6 @@
 name: locyab
-description: "A new Flutter project."
-publish_to: 'none'
+description: "Locyab — location sharing via SMS."
+
 version: 1.0.0+1
 
 environment:
@@ -13,7 +13,7 @@ dependencies:
   flutter_map: ^6.0.0
   latlong2: ^0.9.0
   shared_preferences: ^2.2.0
-  geolocator: ^10.0.0
+  geolocator: ^9.0.0
   permission_handler: ^11.0.0
 
 dev_dependencies:

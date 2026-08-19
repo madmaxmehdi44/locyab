@@ -1,47 +1,61 @@
 import '../domain/lat_lng.dart';
 
-/// Service interface for acquiring geographic location.
+/// Service interface for acquiring the device's geographic location.
 ///
-/// Implementations may use GPS, network providers, or other location sources.
-/// This interface abstracts the platform-specific details so that the
-/// rest of the application does not depend on how location is obtained.
+/// Implementations:
+/// - [GeolocatorLocationService] (real implementation using geolocator)
+/// - Mock implementations for testing
+///
+/// This interface separates location acquisition from the rest of the application.
+/// GPS acquisition and SMS transmission are independent concerns and must
+/// remain separately testable per AGENTS.md §4.
 abstract class LocationService {
-  /// Requests the current location.
+  /// Requests the current geographic location.
   ///
-  /// Returns a [Future] that completes with a [LatLng] if successful,
-  /// or `null` if location cannot be obtained.
+  /// Returns a [LatLng] if successful, or throws an exception on failure.
   ///
-  /// May throw [LocationServiceException] on unrecoverable errors.
-  Future<LatLng?> getCurrentLocation();
+  /// May throw [LocationServiceException] if location is unavailable,
+  /// permissions are denied, or GPS is disabled.
+  Future<LatLng> getCurrentLocation();
 
-  /// A stream of location updates.
-  ///
-  /// Each update is a [LatLng] representing the current known location.
-  /// The stream may emit `null` to indicate location is temporarily unavailable.
-  Stream<LatLng?> get locationUpdates;
-
-  /// Checks whether the location service is available.
-  ///
-  /// Returns `true` if location can be acquired (e.g., GPS is enabled,
-  /// permissions are granted), otherwise `false`.
+  /// Returns whether the location service is available (GPS enabled,
+  /// permissions granted, provider accessible).
   Future<bool> isAvailable();
+
+  /// Returns the last known location, if any, without initiating a new request.
+  ///
+  /// Returns `null` if no cached location is available.
+  Future<LatLng?> getLastKnownLocation();
 }
 
 /// Exception thrown when the location service encounters an error.
 class LocationServiceException implements Exception {
   final String message;
-  const LocationServiceException(this.message);
+  final LocationServiceErrorType type;
+
+  const LocationServiceException(
+    this.message, {
+    this.type = LocationServiceErrorType.unknown,
+  });
 
   @override
   String toString() => 'LocationServiceException: $message';
 }
 
-/// Exception thrown when location permissions are denied.
-class LocationPermissionDeniedException implements Exception {
-  final String message;
-  const LocationPermissionDeniedException([this.message =
-      'Location permission was denied by the user']);
+/// Categories of location service errors.
+enum LocationServiceErrorType {
+  /// Generic unknown error.
+  unknown,
 
-  @override
-  String toString() => 'LocationPermissionDeniedException: $message';
+  /// Location permissions have been denied by the user.
+  permissionDenied,
+
+  /// GPS or location provider is disabled.
+  providerDisabled,
+
+  /// Location request timed out.
+  timeout,
+
+  /// Location is unavailable (e.g., indoors, no satellite view).
+  unavailable,
 }

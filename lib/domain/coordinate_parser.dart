@@ -11,28 +11,32 @@ import 'lat_lng.dart';
 /// - Longitude in [-180, 180]
 /// - Rejects NaN, infinity, empty strings, malformed input
 class CoordinateParser {
-  static CoordinateParseResult parse(String input) {
-    if (input.isEmpty) {
-      return CoordinateParseResult.failure(
-        'Input must not be empty',
-      );
+  static CoordinateParseResult parse(String? input) {
+    if (input == null || input.trim().isEmpty) {
+      return CoordinateParseResult.failure('Input must not be null or empty');
     }
 
+    // Handle whitespace-only
     final trimmed = input.trim();
+    if (trimmed.isEmpty) {
+      return CoordinateParseResult.failure('Input is empty');
+    }
+
     final parts = trimmed.split(',');
     if (parts.length != 2) {
       return CoordinateParseResult.failure(
-        'Expected exactly two comma-separated values',
+        'Expected exactly two comma-separated values, got ${parts.length}',
       );
     }
 
     final latStr = parts[0].trim();
     final lngStr = parts[1].trim();
 
-    if (latStr.isEmpty || lngStr.isEmpty) {
-      return CoordinateParseResult.failure(
-        'Latitude and longitude must not be empty',
-      );
+    if (latStr.isEmpty) {
+      return CoordinateParseResult.failure('Latitude is empty');
+    }
+    if (lngStr.isEmpty) {
+      return CoordinateParseResult.failure('Longitude is empty');
     }
 
     final lat = double.tryParse(latStr);
@@ -48,7 +52,7 @@ class CoordinateParser {
     }
     if (lat < -90 || lat > 90) {
       return CoordinateParseResult.failure(
-        'Latitude $lat is outside [-90, 90]',
+        'Latitude $lat is out of range [-90, 90]',
       );
     }
 
@@ -65,7 +69,7 @@ class CoordinateParser {
     }
     if (lng < -180 || lng > 180) {
       return CoordinateParseResult.failure(
-        'Longitude $lng is outside [-180, 180]',
+        'Longitude $lng is out of range [-180, 180]',
       );
     }
 

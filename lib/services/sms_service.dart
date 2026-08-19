@@ -1,73 +1,75 @@
 /// Service interface for SMS operations.
 ///
-/// This interface abstracts SMS sending and receiving capabilities
-/// so that the rest of the application does not depend on the
-/// platform-specific SMS implementation.
+/// This interface separates SMS transport from the rest of the application.
+/// SMS sending and receiving are independent concerns and must remain
+/// separately testable per AGENTS.md §4.
 ///
-/// The SMS protocol currently uses plain "LAT,LNG" payloads.
-/// Future protocol versions may extend this, but the interface
-/// is designed to accommodate such changes without major refactoring.
+/// The current protocol messages are plain "LAT,LNG" strings.
+/// The transport layer is abstracted so the message format can be extended
+/// later without changing the transport implementation.
 abstract class SmsService {
   /// Sends an SMS message to the given phone number.
   ///
-  /// Returns `true` if the message was sent successfully.
-  Future<bool> sendSms(String phoneNumber, String message);
+  /// The [message] is the SMS body (currently a LAT,LNG string).
+  ///
+  /// Returns an [SmsSendResult] indicating the outcome.
+  ///
+  /// May throw [SmsServiceException] on unrecoverable errors.
+  Future<SmsSendResult> sendSms(String phoneNumber, String message);
 
-  /// Stream of incoming SMS messages.
-  Stream<SmsMessage> get incomingMessages;
-
-  /// Checks whether SMS sending is possible.
+  /// Returns whether SMS sending is currently possible (SIM available,
+  /// permissions granted, network reachable).
   Future<bool> canSend();
 
-  /// Checks whether SMS receiving is possible.
-  Future<bool> canReceive();
+  /// Returns the phone number of the device's default SMS slot, if available.
+  ///
+  /// Returns `null` if no SIM or phone number is available.
+  Future<String?> getDefaultPhoneNumber();
 }
 
-/// Represents an incoming SMS message.
-class SmsMessage {
-  final String sender;
-  final String message;
-  final DateTime receivedAt;
+/// Result of an SMS send operation.
+enum SmsSendResult {
+  /// The SMS was sent successfully.
+  sent,
 
-  const SmsMessage({
-    required this.sender,
-    required this.message,
-    required this.receivedAt,
-  });
+  /// The SMS was sent but delivery is not confirmed (SIM problem, network issue).
+  sentUnconfirmed,
 
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other is! SmsMessage) return false;
-    return sender == other.sender &&
-        message == other.message &&
-        receivedAt == other.receivedAt;
-  }
+  /// The SMS could not be sent because permissions are denied.
+  permissionDenied,
 
-  @override
-  int get hashCode => Object.hash(sender, message, receivedAt);
+  /// The SMS could not be sent because no SIM is available.
+  noSim,
 
-  @override
-  String toString() =>
-      'SmsMessage(sender: $sender, message: "$message", receivedAt: $receivedAt)';
+  /// The SMS could not be sent due to a network error.
+  networkError,
+
+  /// The phone number is invalid.
+  invalidNumber,
+
+  /// An unknown error occurred.
+  unknown,
 }
 
-/// Exception thrown when SMS operations fail.
+/// Exception thrown when SMS operations fail with an unrecoverable error.
 class SmsServiceException implements Exception {
   final String message;
-  const SmsServiceException(this.message);
+  final SmsServiceErrorType type;
+
+  const SmsServiceException(
+    this.message, {
+    this.type = SmsServiceErrorType.unknown,
+  });
 
   @override
   String toString() => 'SmsServiceException: $message';
 }
 
-/// Exception thrown when SMS permissions are denied.
-class SmsPermissionDeniedException implements Exception {
-  final String message;
-  const SmsPermissionDeniedException([
-    this.message = 'SMS permission was denied by the user',
-  ]);
-
-  @override
-  String toString() => 'SmsPermissionDeniedException: $message';
+/// Categories of SMS service errors.
+enum SmsServiceErrorType {
+  unknown,
+  permissionDenied,
+  noSim,
+  networkError,
+  invalidNumber,
 }

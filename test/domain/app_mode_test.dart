@@ -3,32 +3,39 @@ import 'package:locyab/domain/app_mode.dart';
 
 void main() {
   group('AppMode', () {
-    test('has client and server values', () {
+    test('has exactly two modes', () {
+      expect(AppMode.values, hasLength(2));
       expect(AppMode.values, contains(AppMode.client));
       expect(AppMode.values, contains(AppMode.server));
-      expect(AppMode.values.length, equals(2));
     });
 
-    test('client display name', () {
+    test('client has correct display name', () {
       expect(AppMode.client.displayName, equals('Client'));
     });
 
-    test('server display name', () {
+    test('server has correct display name', () {
       expect(AppMode.server.displayName, equals('Server'));
     });
 
-    test('client description', () {
-      expect(
-        AppMode.client.description,
-        contains('Send'),
-      );
+    test('client has correct description', () {
+      expect(AppMode.client.description, contains('Send'));
+      expect(AppMode.client.description, contains('SMS'));
     });
 
-    test('server description', () {
-      expect(
-        AppMode.server.description,
-        contains('Receive'),
-      );
+    test('server has correct description', () {
+      expect(AppMode.server.description, contains('Receive'));
+      expect(AppMode.server.description, contains('SMS'));
+    });
+
+    test('modes are distinct', () {
+      expect(AppMode.client, isNot(equals(AppMode.server)));
+    });
+
+    test('extension works on all modes', () {
+      for (final mode in AppMode.values) {
+        expect(mode.displayName, isNotEmpty);
+        expect(mode.description, isNotEmpty);
+      }
     });
   });
 }

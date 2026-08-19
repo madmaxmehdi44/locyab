@@ -1,19 +1,17 @@
 /// Application operating mode.
 ///
-/// Locyab operates in one of two modes:
-/// - [AppMode.client]: The device sends its location via SMS to a Server.
-/// - [AppMode.server]: The device receives location SMS messages from Clients
-///   and displays them on a map.
+/// Locyab has two modes:
+/// - [client]: Sends location via SMS to a Server.
+/// - [server]: Receives location via SMS from Clients.
 enum AppMode {
-  /// Client mode: send location via SMS.
+  /// Client mode — send location to Server via SMS.
   client,
 
-  /// Server mode: receive location via SMS and display on map.
+  /// Server mode — receive location from Clients via SMS.
   server,
 }
 
 extension AppModeExtension on AppMode {
-  /// Human-readable display name for the mode.
   String get displayName {
     switch (this) {
       case AppMode.client:
@@ -23,11 +21,10 @@ extension AppModeExtension on AppMode {
     }
   }
 
-  /// Short description of what this mode does.
   String get description {
     switch (this) {
       case AppMode.client:
-        return 'Send your location to a Server via SMS';
+        return 'Send your location to a Server phone via SMS';
       case AppMode.server:
         return 'Receive locations from Clients via SMS';
     }
