@@ -14,6 +14,7 @@ dependencies:
   latlong2: ^0.9.0
   shared_preferences: ^2.2.0
   geolocator: ^14.0.3
+  another_telephony: ^0.4.1
 
 dev_dependencies:
   flutter_test:

@@ -1,3 +1,5 @@
+import '../domain/sms_event.dart';
+
 /// Service interface for SMS operations.
 ///
 /// This interface separates SMS transport from the rest of the application.
@@ -25,6 +27,19 @@ abstract class SmsService {
   ///
   /// Returns `null` if no SIM or phone number is available.
   Future<String?> getDefaultPhoneNumber();
+
+  /// Returns the current SEND_SMS permission state.
+  Future<SmsPermissionState> getSendPermissionState();
+
+  /// Requests SEND_SMS permission.
+  /// Returns the resulting permission state.
+  Future<SmsPermissionState> requestSendPermission();
+
+  /// Returns a stream of incoming SMS messages.
+  ///
+  /// Each [IncomingSms] represents a received message.
+  /// The stream must not require the app UI to be visible.
+  Stream<IncomingSms> getIncomingSmsStream();
 }
 
 /// Result of an SMS send operation.
@@ -72,4 +87,19 @@ enum SmsServiceErrorType {
   noSim,
   networkError,
   invalidNumber,
+}
+
+/// Platform permission state for SMS.
+enum SmsPermissionState {
+  /// Permission not yet requested.
+  notDetermined,
+
+  /// Permission granted.
+  granted,
+
+  /// Permission denied (can be re-requested).
+  denied,
+
+  /// Permission permanently denied (must use system settings).
+  permanentlyDenied,
 }
