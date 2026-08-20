@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../domain/app_mode.dart';
 import '../domain/lat_lng.dart';
-import '../domain/location_data.dart';
 import '../domain/transmission_interval.dart';
 import '../services/sms_service.dart';
 

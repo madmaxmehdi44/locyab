@@ -1,12 +1,8 @@
 import 'dart:async';
 import '../application/app_runtime_state.dart';
 import '../domain/lat_lng.dart';
-import '../domain/lat_lng.dart';
-import '../domain/message_formatter.dart' as formatter;
-import '../domain/sms_event.dart';
 import '../domain/coordinate_parser.dart';
-import '../domain/transmission_interval.dart';
-import '../services/location_service.dart';
+import '../domain/sms_event.dart';
 import '../services/persistence_service.dart';
 import '../services/sms_service.dart';
 
@@ -49,12 +45,6 @@ class ServerRuntime {
   ///
   /// Returns the initial state.
   Future<ServerReceiveState> initialize() async {
-    // Check SMS permission
-    final permissionState = await _smsService.getSendPermissionState();
-    // Note: RECEIVE_SMS permission is separate from SEND_SMS.
-    // For receive, we check if the stream works.
-    // The actual receive permission is handled by the Android manifest.
-
     // Load last known location from persistence
     final lastLocation = await _persistence.getLastLocation();
     final lastUpdateTime = await _persistence.getLastUpdateTime();

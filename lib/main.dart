@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'application/application_runtime.dart';
-import 'domain/app_mode.dart';
-import 'domain/transmission_interval.dart';
 import 'services/location_service.dart';
 import 'services/sms_service.dart';
 import 'services/geolocator_location_service.dart';
 import 'services/android_sms_service.dart';
+import 'services/kotlin_sms_platform_adapter.dart';
 import 'services/shared_preferences_persistence.dart';
-import 'services/geolocator_provider.dart';
-import 'ui/screens.dart';
 import 'services/persistence_service.dart';
+import 'ui/screens.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,7 +16,7 @@ void main() async {
   final prefs = await SharedPreferences.getInstance();
   final persistence = SharedPreferencesPersistenceService(prefs);
   final locationService = GeolocatorLocationService(persistence: persistence);
-  final smsService = AndroidSmsService(FakeSmsPlatformAdapter());
+  final smsService = AndroidSmsService(KotlinSmsPlatformAdapter());
 
   runApp(
     LocyabApp(

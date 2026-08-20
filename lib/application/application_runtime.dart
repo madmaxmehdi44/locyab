@@ -11,7 +11,6 @@ import '../services/sms_service.dart';
 /// Application-level runtime that manages the active mode and wires
 /// Client and Server runtimes.
 class ApplicationRuntime {
-  final LocationService _locationService;
   final ClientRuntime _clientRuntime;
   final ServerRuntime _serverRuntime;
   final PersistenceService _persistence;
@@ -39,8 +38,7 @@ class ApplicationRuntime {
     required LocationService locationService,
     required SmsService smsService,
     required PersistenceService persistence,
-  }) : _locationService = locationService,
-       _persistence = persistence,
+  }) : _persistence = persistence,
        _clientRuntime = ClientRuntime(
          locationService: locationService,
          smsService: smsService,

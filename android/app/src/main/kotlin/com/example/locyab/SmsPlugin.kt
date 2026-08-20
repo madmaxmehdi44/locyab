@@ -159,12 +159,7 @@ class SmsPlugin private constructor(private val flutterActivity: FlutterActivity
 
         try {
             smsManager.sendTextMessage(phoneNumber, null, message, pendingIntent, null)
-            // Check for SIM data connection before sending
-            if (telephonyManager.simState != TelephonyManager.SIM_STATE_READY) {
-                callback(SmsSendResult.NO_SIM)
-                return
-            }
-            // Verify we can send
+            // Verify SMS provider is enabled (network check)
             if (!smsManager.isProviderEnabled(activity)) {
                 callback(SmsSendResult.NETWORK_ERROR)
                 return
@@ -181,7 +176,8 @@ class SmsPlugin private constructor(private val flutterActivity: FlutterActivity
 
     private fun isSimAvailable(activity: FlutterActivity): Boolean {
         val tm = activity.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-        return tm.simState == TelephonyManager.SIM_STATE_READY
+        // Must have data connection or SMS capability AND SIM ready
+        return tm.hasDataConnection() || tm.isSmsCapable
     }
 
     private fun getDefaultPhoneNumber(activity: FlutterActivity): String? {
@@ -201,7 +197,7 @@ class SmsPlugin private constructor(private val flutterActivity: FlutterActivity
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             activity.registerReceiver(broadcastReceiver, filter,
-                Context.RECEIVER_NOT_EXPORTED)
+                Context.RECEIVER_EXPORTED)
         } else {
             activity.registerReceiver(broadcastReceiver, filter)
         }

@@ -5,7 +5,6 @@ import '../domain/lat_lng.dart';
 import '../domain/location_data.dart';
 import '../domain/message_formatter.dart' as formatter;
 import '../domain/transmission_interval.dart';
-import '../domain/sms_event.dart' as sms_event;
 import '../services/location_service.dart';
 import '../services/persistence_service.dart';
 import '../services/sms_service.dart';

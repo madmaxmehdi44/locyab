@@ -1,20 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/services.dart';
 import 'package:locyab/application/app_runtime_state.dart';
 import 'package:locyab/application/transmission_scheduler.dart';
 import 'package:locyab/application/client_runtime.dart';
-import 'package:locyab/application/server_runtime.dart';
-import 'package:locyab/application/application_runtime.dart';
 import 'package:locyab/domain/app_mode.dart';
 import 'package:locyab/domain/lat_lng.dart';
 import 'package:locyab/domain/location_data.dart';
 import 'package:locyab/domain/transmission_interval.dart';
-import 'package:locyab/domain/message_formatter.dart';
-import 'package:locyab/domain/sms_event.dart';
-import 'package:locyab/domain/coordinate_parser.dart';
 import 'package:locyab/services/persistence_service.dart';
 import 'package:locyab/services/location_service.dart';
-import 'package:locyab/services/sms_service.dart';
 import 'package:locyab/services/android_sms_service.dart';
 
 // FakeLocationService for testing
