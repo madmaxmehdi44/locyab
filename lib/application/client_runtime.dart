@@ -1,20 +1,36 @@
 import 'dart:async';
-import '../application/app_runtime_state.dart';
-import '../application/transmission_scheduler.dart';
-import '../domain/lat_lng.dart';
-import '../domain/location_data.dart';
-import '../domain/message_formatter.dart' as formatter;
-import '../domain/transmission_interval.dart';
-import '../services/location_service.dart';
-import '../services/persistence_service.dart';
-import '../services/sms_service.dart';
+import '..domain/transmission_interval.dart';
+import '..domain/app_mode.dart';
+import '..domain/message_formatter.dart' as formatter;
+import '..domain/location_data.dart';
+import '..domain/lat_lng.dart';
+import '..domain/coordinate_parser.dart';
+import '..services/location_service.dart';
+import '..services/persistence_service.dart';
+import '..services/sms_service.dart';
+import 'app_runtime_state.dart';
 
 /// Client-side runtime that wires LocationService → SMS → Persistence.
+///
+/// Responsibilities:
+/// - Obtain current location from LocationService
+/// - Format as LAT,LNG using the existing formatter
+/// - Send via SmsService to the configured Server phone number
+/// - Use persisted transmission interval for scheduling
+/// - Support start/stop transmission
+/// - Handle errors without crashing
+/// - Expose transmission state to the application layer
+///
+/// Does NOT:
+/// - Put coordinate formatting logic inside SMS transport
+/// - Add metadata to SMS
+/// - Add encryption
+/// - Add Client IDs
+/// - Persist location history
 class ClientRuntime {
   final LocationService _locationService;
   final SmsService _smsService;
   final PersistenceService _persistence;
-  final TransmissionScheduler _scheduler;
 
   ClientTransmissionState _state = const ClientTransmissionState();
   StreamSubscription<LocationData>? _locationSubscription;
@@ -29,14 +45,9 @@ class ClientRuntime {
     required LocationService locationService,
     required SmsService smsService,
     required PersistenceService persistence,
-  }) : _locationService = locationService,
-       _smsService = smsService,
-       _persistence = persistence,
-       _scheduler = TransmissionScheduler() {
-    _scheduler.tickStream.listen((_) {
-      _transmitCycle();
-    });
-  }
+  })  : _locationService = locationService,
+        _smsService = smsService,
+        _persistence = persistence;
 
   Future<ClientTransmissionState> initialize() async {
     final serverPhone = await _persistence.getServerPhoneNumber();
@@ -58,7 +69,10 @@ class ClientRuntime {
       return _state;
     }
 
-    _state = _state.copyWith(currentInterval: interval, errorMessage: null);
+    _state = _state.copyWith(
+      currentInterval: interval,
+      errorMessage: null,
+    );
     _emitState();
     return _state;
   }
@@ -90,15 +104,18 @@ class ClientRuntime {
     );
     _emitState();
 
-    _scheduler.start(
-      interval: interval,
-      enabled: true,
-      onTransmit: _transmitCycle,
-    );
+    _locationSubscription?.cancel();
+    _locationSubscription = _locationService.getPositionStream().listen((data) {
+      if (data.hasCoordinates && data.coordinates != null) {
+        _state = _state.copyWith(lastKnownLocation: data.coordinates);
+        _emitState();
+      }
+    });
+
+    await _transmitCycle();
   }
 
   void stop() {
-    _scheduler.stop();
     _locationSubscription?.cancel();
     _locationSubscription = null;
     _state = const ClientTransmissionState(
@@ -109,21 +126,12 @@ class ClientRuntime {
 
   Future<void> updateServerPhoneNumber(String phoneNumber) async {
     await _persistence.saveServerPhoneNumber(phoneNumber);
-    if (_scheduler.isRunning) {
-      final interval = _state.currentInterval;
-      if (interval != null) {
-        _scheduler.restart(interval: interval, onTransmit: _transmitCycle);
-      }
-    }
     _state = _state.copyWith(errorMessage: null, clearError: true);
     _emitState();
   }
 
   Future<void> updateTransmissionInterval(TransmissionInterval interval) async {
     await _persistence.saveTransmissionInterval(interval);
-    if (_scheduler.isRunning) {
-      _scheduler.restart(interval: interval, onTransmit: _transmitCycle);
-    }
     _state = _state.copyWith(currentInterval: interval);
     _emitState();
   }
