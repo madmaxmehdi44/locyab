@@ -38,14 +38,11 @@ class ServerRuntime {
   ServerRuntime({
     required SmsService smsService,
     required PersistenceService persistence,
-  }) : _smsService = smsService,
-       _persistence = persistence;
+  })  : _smsService = smsService,
+        _persistence = persistence;
 
-  /// Initializes the server by starting to listen for incoming SMS.
-  ///
-  /// Returns the initial state.
+  /// Initializes the server by loading persisted state.
   Future<ServerReceiveState> initialize() async {
-    // Load last known location from persistence
     final lastLocation = await _persistence.getLastLocation();
     final lastUpdateTime = await _persistence.getLastUpdateTime();
 
@@ -64,14 +61,12 @@ class ServerRuntime {
 
   /// Starts listening for incoming SMS.
   Future<void> start() async {
-    // Clear any error state
     _state = _state.copyWith(
       kind: ServerReceiveStateKind.listening,
       clearError: true,
     );
     _emitState();
 
-    // Listen to the SMS stream
     _smsSubscription?.cancel();
     _smsSubscription = _smsService.getIncomingSmsStream().listen(
       _onIncomingSms,
@@ -94,11 +89,9 @@ class ServerRuntime {
 
   /// Processes an incoming SMS message.
   void _onIncomingSms(IncomingSms sms) {
-    // Step 1: Parse the message as LAT,LNG
     final parseResult = CoordinateParser.parse(sms.body);
 
     if (parseResult.isFailure) {
-      // Invalid or unrelated message — ignore safely
       _state = _state.copyWith(
         kind: ServerReceiveStateKind.invalidMessage,
         lastSender: sms.sender,
@@ -108,11 +101,9 @@ class ServerRuntime {
       return;
     }
 
-    // Step 2: Valid location received
     final location = parseResult.value!;
     final now = DateTime.now();
 
-    // Step 3: Update state
     _state = _state.copyWith(
       kind: ServerReceiveStateKind.validLocationReceived,
       lastValidLocation: location,
@@ -123,22 +114,18 @@ class ServerRuntime {
     );
     _emitState();
 
-    // Step 4: Persist last known location and timestamp
     _persistLocation(location, now);
   }
 
-  /// Persists the last valid location and timestamp.
   Future<void> _persistLocation(LatLng location, DateTime timestamp) async {
     try {
       await _persistence.saveLastLocation(location);
       await _persistence.saveLastUpdateTime(timestamp.millisecondsSinceEpoch);
     } catch (e) {
-      // Don't crash — persistence failure shouldn't affect receive processing
-      // The in-memory state is already updated
+      // Don't crash
     }
   }
 
-  /// Cleans up resources.
   void dispose() {
     stop();
     _stateController.close();

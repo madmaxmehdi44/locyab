@@ -139,22 +139,22 @@ class FakePersistenceService implements PersistenceService {
 
 void main() {
   group('AppRuntimeState', () {
-    test('uninitialized creates default state', () {
-      const state = AppRuntimeState.uninitialized();
+    test('default creates default state', () {
+      const state = AppRuntimeState();
       expect(state.mode, AppMode.client);
       expect(state.clientState, isNull);
       expect(state.serverState, isNull);
     });
 
     test('copyWith works for mode', () {
-      const state = AppRuntimeState.uninitialized();
+      const state = AppRuntimeState();
       final copied = state.copyWith(mode: AppMode.server);
       expect(copied.mode, AppMode.server);
       expect(copied.clientState, isNull);
     });
 
     test('copyWith works for clientState', () {
-      const state = AppRuntimeState.uninitialized();
+      const state = AppRuntimeState();
       const clientState = ClientTransmissionState(
         kind: ClientTransmissionStateKind.sent,
       );
@@ -163,7 +163,7 @@ void main() {
     });
 
     test('copyWith clears clientState with clearClient', () {
-      const state = AppRuntimeState.uninitialized();
+      const state = AppRuntimeState();
       const clientState = ClientTransmissionState(
         kind: ClientTransmissionStateKind.sent,
       );

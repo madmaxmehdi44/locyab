@@ -47,7 +47,7 @@ class LocyabApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: LocyabHomeScreen(
+      home: LocyabPages(
         application: ApplicationRuntime(
           locationService: locationService,
           smsService: smsService,

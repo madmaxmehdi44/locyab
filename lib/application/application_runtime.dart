@@ -16,7 +16,7 @@ class ApplicationRuntime {
   final PersistenceService _persistence;
 
   AppMode _mode = AppMode.client;
-  AppRuntimeState _state = const AppRuntimeState.uninitialized();
+  AppRuntimeState _state = const AppRuntimeState();
 
   final _stateController = StreamController<AppRuntimeState>.broadcast();
   Stream<AppRuntimeState> get stateStream => _stateController.stream;
@@ -66,6 +66,15 @@ class ApplicationRuntime {
     }
 
     _emitState();
+  }
+
+  /// Switches to the given mode.
+  Future<void> switchToMode(AppMode mode) async {
+    if (mode == AppMode.client) {
+      await switchToClient();
+    } else {
+      await switchToServer();
+    }
   }
 
   /// Switches to Client mode.

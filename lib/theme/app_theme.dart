@@ -89,6 +89,7 @@ extension LocyabColors on BuildContext {
   // Structural
   Color get outline => _darkOutline;
   Color get divider => _darkDivider;
+  Color get scaffoldBackgroundColor => (_darkBackground).withAlpha(230);
 
   // Text
   Color get textPrimary => _darkTextPrimary;
@@ -165,6 +166,8 @@ extension LocyabTypography on BuildContext {
 
 // --- Spacing -----------------------------------------------------------------
 
+const double spacingX1 = 1.0;
+const double spacingX2 = 2.0;
 const double spacingX4 = 4.0;
 const double spacingX6 = 6.0;
 const double spacingX8 = 8.0;
@@ -180,11 +183,16 @@ const double spacingX48 = 48.0;
 
 // --- Radii -----------------------------------------------------------------
 
+const double radiusX2 = 2.0;
 const double radiusX4 = 4.0;
+const double radiusX6 = 6.0;
 const double radiusX8 = 8.0;
+const double radiusX10 = 10.0;
 const double radiusX12 = 12.0;
 const double radiusX16 = 16.0;
+const double radiusX20 = 20.0;
 const double radiusX24 = 24.0;
+const double radiusX32 = 32.0;
 const double radiusXLarge = 100.0;
 
 // --- Elevation --------------------------------------------------------------

@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../application/application_runtime.dart';
 import '../application/app_runtime_state.dart';
 import '../domain/app_mode.dart';
+import '../domain/lat_lng.dart';
+import '../domain/transmission_interval.dart';
+import '../theme/app_theme.dart';
 
 class LocyabPages extends StatefulWidget {
   final ApplicationRuntime application;
@@ -17,9 +20,6 @@ class _LocyabPagesState extends State<LocyabPages>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   bool _showStartup = true;
-  bool _initialized = false;
-  bool _initError = false;
-  String? _initErrorMessage;
 
   @override
   void initState() {
@@ -34,16 +34,13 @@ class _LocyabPagesState extends State<LocyabPages>
       await widget.application.initialize();
       if (!mounted) return;
       setState(() {
-        _initialized = true;
-        _showStartup = widget.application.mode == null ||
-            widget.application.mode == AppMode.uninitialized;
+        _showStartup = widget.application.mode != AppMode.client &&
+            widget.application.mode != AppMode.server;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _initialized = true;
-        _initError = true;
-        _initErrorMessage = e.toString();
+        _showStartup = true;
       });
     }
   }
@@ -85,7 +82,6 @@ class _LocyabPagesState extends State<LocyabPages>
             ],
           ),
           if (_showStartup) _buildStartupOverlay(context),
-          if (_initError) _buildErrorOverlay(context),
         ],
       ),
       bottomNavigationBar: _buildBottomBar(color),
@@ -256,51 +252,6 @@ class _LocyabPagesState extends State<LocyabPages>
     );
   }
 
-  Widget _buildErrorOverlay(BuildContext context) {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.all(spacingX24),
-        decoration: BoxDecoration(
-          color: context.errorContainer,
-          borderRadius: BorderRadius.circular(radiusX16),
-          boxShadow: [
-            BoxShadow(
-              color: context.error.withAlpha(30),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.warning_amber_rounded,
-              color: Color(0xFFC4392B),
-              size: 32,
-            ),
-            const SizedBox(height: spacingX12),
-            Text(
-              'Could not start Locyab',
-              style: context.title.copyWith(
-                color: context.textPrimary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: spacingX8),
-            Text(
-              _initErrorMessage ?? 'An unexpected error occurred.',
-              style: context.bodySmall.copyWith(
-                color: context.textSecondary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildBottomBar(Color color) {
     return Container(
       decoration: BoxDecoration(
@@ -411,8 +362,9 @@ class _BoxTabPainter extends BoxPainter {
       : super(onRequestPaint);
   @override
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
-    if (size <= Size.zero) return;
-    final rect = RRect.fromRectAndRadius(offset & size, borderRadius);
+    final s = configuration.size;
+    if (s == null || s.isEmpty) return;
+    final rect = RRect.fromRectAndRadius(offset & s, borderRadius.topLeft);
     canvas.drawRRect(rect, Paint()..color = color);
   }
 }
@@ -474,11 +426,11 @@ class ConsumerClient extends StatelessWidget {
       duration: motionNormal,
       curve: Curves.easeOut,
       padding: const EdgeInsets.symmetric(horizontal: spacingX10, vertical: spacingX6),
-      decoration: BoxDecoration(color: config.bgColor, borderRadius: BorderRadius.circular(radiusXLarge)),
+      decoration: BoxDecoration(color: config.bg, borderRadius: BorderRadius.circular(radiusXLarge)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 6, height: 6, decoration: BoxDecoration(color: config.dotColor, shape: BoxShape.circle)),
+        Container(width: 6, height: 6, decoration: BoxDecoration(color: config.dot, shape: BoxShape.circle)),
         const SizedBox(width: spacingX6),
-        Text(config.label, style: context.label.copyWith(color: config.textColor, fontWeight: FontWeight.w500)),
+        Text(config.label, style: context.label.copyWith(color: config.fg, fontWeight: FontWeight.w500)),
       ]),
     );
   }
@@ -536,15 +488,13 @@ class ConsumerClient extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('LAT', style: context.label.copyWith(color: context.textTertiary, fontSize: 9)),
           const SizedBox(height: spacingX2),
-          Text(loc.latitude.toStringAsFixed(6).replaceRange(1, 1, '35.72'),
-            style: context.mono.copyWith(color: context.textPrimary, fontSize: 14, height: 1.2)),
+          Text('${loc.latitude.toStringAsFixed(6)}', style: context.mono.copyWith(color: context.textPrimary, fontSize: 14, height: 1.2)),
         ])),
         const SizedBox(width: spacingX12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('LNG', style: context.label.copyWith(color: context.textTertiary, fontSize: 9)),
           const SizedBox(height: spacingX2),
-          Text(loc.longitude.toStringAsFixed(6).replaceRange(1, 1, '51.33'),
-            style: context.mono.copyWith(color: context.textPrimary, fontSize: 14, height: 1.2)),
+          Text('${loc.longitude.toStringAsFixed(6)}', style: context.mono.copyWith(color: context.textPrimary, fontSize: 14, height: 1.2)),
         ])),
       ]),
     );
@@ -578,7 +528,7 @@ class ConsumerClient extends StatelessWidget {
             child: Container(decoration: BoxDecoration(color: context.surfaceVariant, borderRadius: BorderRadius.circular(radiusX10)),
               child: TextField(
                 controller: TextEditingController(text: application.serverPhoneNumber ?? ''),
-                decoration: const InputDecoration(hintText: '+1234567890', hintStyle: TextStyle(fontSize: 13), border: InputBorder.none),
+                decoration: const InputDecoration(hintText: '+123****7890', hintStyle: TextStyle(fontSize: 13), border: InputBorder.none),
                 style: context.body.copyWith(fontFamily: 'monospace'),
                 onSubmitted: (v) => application.updateServerPhoneNumber(v),
               )),
@@ -603,7 +553,7 @@ class ConsumerClient extends StatelessWidget {
                 TransmissionInterval.fromMinutes(1440),
               ].map((iv) => DropdownMenuItem(value: iv, child: Text(iv.description))).toList(),
               onChanged: (v) { if (v != null) application.updateTransmissionInterval(v); },
-            )),
+            ),
           ),
         ]),
         const SizedBox(height: spacingX16),
@@ -613,15 +563,17 @@ class ConsumerClient extends StatelessWidget {
               onPressed: canStart ? () => application.startTransmission() : null,
               icon: isSending ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.play_arrow),
               label: Text(isSending ? '' : 'Start'),
-              style: FilledButton.styleFrom(minimalSize: const Size.fromHeight(48)),
-            )),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            ),
+          ),
           const SizedBox(width: spacingX10),
           Expanded(
             child: OutlinedButton.icon(
               onPressed: () => application.stopTransmission(),
               icon: const Icon(Icons.stop),
               label: const Text('Stop'),
-              style: OutlinedButton.styleFrom(minimalSize: const Size.fromHeight(48))),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            ),
           ),
         ]),
       ]),
@@ -720,6 +672,8 @@ class ConsumerServer extends StatelessWidget {
 
   static _StatusConfig _statusConfig(ServerReceiveStateKind kind) {
     switch (kind) {
+      case ServerReceiveStateKind.notListening:
+        return const _StatusConfig(label: 'Not listening', dot: Color(0xFF5A6573), bg: Color(0xFFF0F3F6), fg: Color(0xFF5A6573));
       case ServerReceiveStateKind.listening:
         return const _StatusConfig(label: 'Listening', dot: Color(0xFF2E7D6B), bg: Color(0xFFD7EBE6), fg: Color(0xFF2E7D6B));
       case ServerReceiveStateKind.validLocationReceived:
@@ -755,9 +709,9 @@ class ConsumerServer extends StatelessWidget {
                 ]),
                 const SizedBox(height: spacingX4),
                 Row(children: [
-                  Expanded(child: Text(loc.latitude.toStringAsFixed(6), style: context.mono.copyWith(color: context.textPrimary, fontSize: 14))),
+                  Expanded(child: Text('${loc.latitude.toStringAsFixed(6)}', style: context.mono.copyWith(color: context.textPrimary, fontSize: 14))),
                   const SizedBox(width: spacingX12),
-                  Expanded(child: Text(loc.longitude.toStringAsFixed(6), style: context.mono.copyWith(color: context.textPrimary, fontSize: 14))),
+                  Expanded(child: Text('${loc.longitude.toStringAsFixed(6)}', style: context.mono.copyWith(color: context.textPrimary, fontSize: 14))),
                 ]),
               ]),
             ),
@@ -878,6 +832,6 @@ class ConsumerSettings extends StatelessWidget {
         ])),
         Icon(Icons.chevron_right, color: context.textTertiary, size: 16),
       ])),
-    );
+    ));
   }
 }

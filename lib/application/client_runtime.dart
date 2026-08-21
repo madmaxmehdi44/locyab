@@ -1,14 +1,12 @@
 import 'dart:async';
-import '..domain/transmission_interval.dart';
-import '..domain/app_mode.dart';
-import '..domain/message_formatter.dart' as formatter;
-import '..domain/location_data.dart';
-import '..domain/lat_lng.dart';
-import '..domain/coordinate_parser.dart';
-import '..services/location_service.dart';
-import '..services/persistence_service.dart';
-import '..services/sms_service.dart';
-import 'app_runtime_state.dart';
+import '../domain/transmission_interval.dart';
+import '../domain/message_formatter.dart' as formatter;
+import '../domain/location_data.dart';
+import '../domain/lat_lng.dart';
+import '../application/app_runtime_state.dart';
+import '../services/location_service.dart';
+import '../services/persistence_service.dart';
+import '../services/sms_service.dart';
 
 /// Client-side runtime that wires LocationService → SMS → Persistence.
 ///
@@ -54,16 +52,18 @@ class ClientRuntime {
     final interval = await _persistence.getTransmissionInterval();
 
     if (serverPhone == null || serverPhone.isEmpty) {
-      _state = ClientTransmissionState.configurationError(
-        'No Server phone number configured',
+      _state = _state.copyWith(
+        kind: ClientTransmissionStateKind.configurationError,
+        errorMessage: 'No Server phone number configured',
       );
       _emitState();
       return _state;
     }
 
     if (interval == null) {
-      _state = ClientTransmissionState.configurationError(
-        'No transmission interval configured',
+      _state = _state.copyWith(
+        kind: ClientTransmissionStateKind.configurationError,
+        errorMessage: 'No transmission interval configured',
       );
       _emitState();
       return _state;
@@ -82,16 +82,18 @@ class ClientRuntime {
     final interval = await _persistence.getTransmissionInterval();
 
     if (serverPhone == null || serverPhone.isEmpty) {
-      _state = ClientTransmissionState.configurationError(
-        'No Server phone number configured',
+      _state = _state.copyWith(
+        kind: ClientTransmissionStateKind.configurationError,
+        errorMessage: 'No Server phone number configured',
       );
       _emitState();
       return;
     }
 
     if (interval == null) {
-      _state = ClientTransmissionState.configurationError(
-        'No transmission interval configured',
+      _state = _state.copyWith(
+        kind: ClientTransmissionStateKind.configurationError,
+        errorMessage: 'No transmission interval configured',
       );
       _emitState();
       return;
@@ -139,8 +141,9 @@ class ClientRuntime {
   Future<void> _transmitCycle() async {
     final serverPhone = await _persistence.getServerPhoneNumber();
     if (serverPhone == null || serverPhone.isEmpty) {
-      _state = ClientTransmissionState.configurationError(
-        'No Server phone number configured',
+      _state = _state.copyWith(
+        kind: ClientTransmissionStateKind.configurationError,
+        errorMessage: 'No Server phone number configured',
       );
       _emitState();
       return;

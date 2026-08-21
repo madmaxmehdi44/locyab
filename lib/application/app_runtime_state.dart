@@ -1,30 +1,16 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import '../domain/location_data.dart';
+import '../domain/app_mode.dart';
+import '../domain/lat_lng.dart';
 import '../domain/transmission_interval.dart';
 import '../services/sms_service.dart';
 
 /// States representing the Client transmission lifecycle.
 enum ClientTransmissionStateKind {
-  /// Idle, not currently transmitting.
   idle,
-
-  /// Acquiring a new GPS location.
   acquiringLocation,
-
-  /// Sending the formatted SMS.
   sendingSms,
-
-  /// SMS sent successfully (or sent unconfirmed).
   sent,
-
-  /// Transmission failed.
   failed,
-
-  /// Transmission stopped by user.
   stopped,
-
-  /// Configuration is missing or invalid.
   configurationError,
 }
 
@@ -86,5 +72,101 @@ class ClientTransmissionState {
       case ClientTransmissionStateKind.configurationError:
         return errorMessage ?? 'Configuration error';
     }
+  }
+}
+
+/// States representing the Server receive lifecycle.
+enum ServerReceiveStateKind {
+  notListening,
+  listening,
+  validLocationReceived,
+  invalidMessage,
+  receiveError,
+}
+
+/// Immutable state snapshot for the Server runtime.
+class ServerReceiveState {
+  final ServerReceiveStateKind kind;
+  final LatLng? lastValidLocation;
+  final DateTime? lastReceivedAt;
+  final String? lastSender;
+  final int validMessagesReceived;
+  final bool isListening;
+  final String? errorMessage;
+
+  const ServerReceiveState({
+    this.kind = ServerReceiveStateKind.notListening,
+    this.lastValidLocation,
+    this.lastReceivedAt,
+    this.lastSender,
+    this.validMessagesReceived = 0,
+    this.isListening = false,
+    this.errorMessage,
+  });
+
+  ServerReceiveState copyWith({
+    ServerReceiveStateKind? kind,
+    LatLng? lastValidLocation,
+    DateTime? lastReceivedAt,
+    String? lastSender,
+    int? validMessagesReceived,
+    bool? isListening,
+    String? errorMessage,
+    bool clearLocation = false,
+    bool clearError = false,
+    bool clearLastReceivedAt = false,
+    bool clearLastSender = false,
+  }) {
+    return ServerReceiveState(
+      kind: kind ?? this.kind,
+      lastValidLocation: clearLocation ? null : (lastValidLocation ?? this.lastValidLocation),
+      lastReceivedAt: clearLastReceivedAt ? null : (lastReceivedAt ?? this.lastReceivedAt),
+      lastSender: clearLastSender ? null : (lastSender ?? this.lastSender),
+      validMessagesReceived: validMessagesReceived ?? this.validMessagesReceived,
+      isListening: isListening ?? this.isListening,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+
+  String get statusMessage {
+    switch (kind) {
+      case ServerReceiveStateKind.notListening:
+        return 'Not listening';
+      case ServerReceiveStateKind.listening:
+        return 'Listening for SMS...';
+      case ServerReceiveStateKind.validLocationReceived:
+        return 'Location received';
+      case ServerReceiveStateKind.invalidMessage:
+        return 'Invalid message ignored';
+      case ServerReceiveStateKind.receiveError:
+        return errorMessage ?? 'Receive error';
+    }
+  }
+}
+
+/// Combined application runtime state.
+class AppRuntimeState {
+  final AppMode mode;
+  final ClientTransmissionState? clientState;
+  final ServerReceiveState? serverState;
+
+  const AppRuntimeState({
+    this.mode = AppMode.client,
+    this.clientState,
+    this.serverState,
+  });
+
+  AppRuntimeState copyWith({
+    AppMode? mode,
+    ClientTransmissionState? clientState,
+    ServerReceiveState? serverState,
+    bool clearClient = false,
+    bool clearServer = false,
+  }) {
+    return AppRuntimeState(
+      mode: mode ?? this.mode,
+      clientState: clearClient ? null : (clientState ?? this.clientState),
+      serverState: clearServer ? null : (serverState ?? this.serverState),
+    );
   }
 }
