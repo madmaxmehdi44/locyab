@@ -78,7 +78,8 @@ class KotlinSmsPlatformAdapter implements SmsPlatformAdapter {
   Future<SmsPermissionState> requestSendPermission() async {
     try {
       await _methodChannel.invokeMethod('requestSendPermission');
-      return getSendPermissionState();
+      // Re-query after the (possibly async) native permission flow settles.
+      return await getSendPermissionState();
     } on PlatformException {
       return SmsPermissionState.denied;
     }

@@ -61,12 +61,16 @@ class LocationData {
   );
 
   /// Creates a [LocationData] representing a valid location.
-  static LocationData available(LatLng coordinates, {String? message}) {
+  static LocationData available(
+    LatLng coordinates, {
+    String? message,
+    DateTime? timestamp,
+  }) {
     return LocationData(
       state: LocationState.available,
       coordinates: coordinates,
       message: message ?? 'Location available',
-      timestamp: DateTime.now(),
+      timestamp: timestamp ?? DateTime.now(),
     );
   }
 

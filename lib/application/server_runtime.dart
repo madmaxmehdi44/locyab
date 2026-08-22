@@ -36,10 +36,9 @@ class ServerRuntime {
   Stream<ServerReceiveState> get stateStream => _stateController.stream;
 
   ServerRuntime({
-    required SmsService smsService,
-    required PersistenceService persistence,
-  })  : _smsService = smsService,
-        _persistence = persistence;
+    required this._smsService,
+    required this._persistence,
+  });
 
   /// Initializes the server by loading persisted state.
   Future<ServerReceiveState> initialize() async {

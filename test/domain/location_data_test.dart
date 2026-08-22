@@ -206,11 +206,14 @@ void main() {
 
     group('equality', () {
       test('equal instances are equal', () {
+        final ts = DateTime.now();
         final a = LocationData.available(
           const LatLng(latitude: 35.7, longitude: 51.3),
+          timestamp: ts,
         );
         final b = LocationData.available(
           const LatLng(latitude: 35.7, longitude: 51.3),
+          timestamp: ts,
         );
         expect(a, equals(b));
       });

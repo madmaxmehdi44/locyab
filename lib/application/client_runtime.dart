@@ -40,12 +40,10 @@ class ClientRuntime {
   Stream<ClientTransmissionState> get stateStream => _stateController.stream;
 
   ClientRuntime({
-    required LocationService locationService,
-    required SmsService smsService,
-    required PersistenceService persistence,
-  })  : _locationService = locationService,
-        _smsService = smsService,
-        _persistence = persistence;
+    required this._locationService,
+    required this._smsService,
+    required this._persistence,
+  });
 
   Future<ClientTransmissionState> initialize() async {
     final serverPhone = await _persistence.getServerPhoneNumber();
@@ -69,10 +67,7 @@ class ClientRuntime {
       return _state;
     }
 
-    _state = _state.copyWith(
-      currentInterval: interval,
-      errorMessage: null,
-    );
+    _state = _state.copyWith(currentInterval: interval, errorMessage: null);
     _emitState();
     return _state;
   }

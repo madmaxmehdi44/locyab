@@ -102,66 +102,57 @@ extension LocyabColors on BuildContext {
 extension LocyabTypography on BuildContext {
   // Display — screen titles (startup wordmark)
   TextStyle get display => const TextStyle(
-        fontSize: 34,
-        fontWeight: FontWeight.w700,
-        height: 1.15,
-        letterSpacing: -0.4,
-      );
+    fontSize: 34,
+    fontWeight: FontWeight.w700,
+    height: 1.15,
+    letterSpacing: -0.4,
+  );
 
   // Headline — section titles
   TextStyle get headline => const TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        height: 1.2,
-        letterSpacing: -0.2,
-      );
+    fontSize: 22,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+    letterSpacing: -0.2,
+  );
 
   // Title — card titles, row labels
-  TextStyle get title => const TextStyle(
-        fontSize: 17,
-        fontWeight: FontWeight.w600,
-        height: 1.25,
-      );
+  TextStyle get title =>
+      const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.25);
 
   // Body — primary content
-  TextStyle get body => const TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w400,
-        height: 1.45,
-      );
+  TextStyle get body =>
+      const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, height: 1.45);
 
   // Body small — secondary content
-  TextStyle get bodySmall => const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w400,
-        height: 1.4,
-      );
+  TextStyle get bodySmall =>
+      const TextStyle(fontSize: 13, fontWeight: FontWeight.w400, height: 1.4);
 
   // Label — small labels, status pills, metadata
   TextStyle get label => const TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        height: 1.35,
-        letterSpacing: 0.2,
-      );
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    height: 1.35,
+    letterSpacing: 0.2,
+  );
 
   // Mono — coordinates, numeric values, technical metadata
   TextStyle get mono => const TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w500,
-        height: 1.4,
-        fontFamily: 'monospace',
-        letterSpacing: 0.15,
-      );
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
+    fontFamily: 'monospace',
+    letterSpacing: 0.15,
+  );
 
   // Mono small — secondary coordinates
   TextStyle get monoSmall => const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w400,
-        height: 1.4,
-        fontFamily: 'monospace',
-        letterSpacing: 0.1,
-      );
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    height: 1.4,
+    fontFamily: 'monospace',
+    letterSpacing: 0.1,
+  );
 }
 
 // --- Spacing -----------------------------------------------------------------

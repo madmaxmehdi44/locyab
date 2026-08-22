@@ -34,7 +34,8 @@ class _LocyabPagesState extends State<LocyabPages>
       await widget.application.initialize();
       if (!mounted) return;
       setState(() {
-        _showStartup = widget.application.mode != AppMode.client &&
+        _showStartup =
+            widget.application.mode != AppMode.client &&
             widget.application.mode != AppMode.server;
       });
     } catch (e) {
@@ -128,8 +129,7 @@ class _LocyabPagesState extends State<LocyabPages>
                     Container(
                       decoration: BoxDecoration(
                         color: context.surface,
-                        borderRadius:
-                            BorderRadius.circular(radiusX24),
+                        borderRadius: BorderRadius.circular(radiusX24),
                         boxShadow: [
                           BoxShadow(
                             color: color.withAlpha(15),
@@ -202,11 +202,7 @@ class _LocyabPagesState extends State<LocyabPages>
                   color: color.withAlpha(25),
                   borderRadius: BorderRadius.circular(radiusX12),
                 ),
-                child: Icon(
-                  icon,
-                  color: color,
-                  size: 22,
-                ),
+                child: Icon(icon, color: color, size: 22),
               ),
               const SizedBox(width: spacingX14),
               Expanded(
@@ -240,11 +236,7 @@ class _LocyabPagesState extends State<LocyabPages>
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right,
-                color: context.textTertiary,
-                size: 20,
-              ),
+              Icon(Icons.chevron_right, color: context.textTertiary, size: 20),
             ],
           ),
         ),
@@ -256,12 +248,7 @@ class _LocyabPagesState extends State<LocyabPages>
     return Container(
       decoration: BoxDecoration(
         color: context.surface,
-        border: Border(
-          top: BorderSide(
-            color: context.divider,
-            width: 1,
-          ),
-        ),
+        border: Border(top: BorderSide(color: context.divider, width: 1)),
       ),
       child: TabBar(
         controller: _tabController,
@@ -301,7 +288,8 @@ class _LocyabPagesState extends State<LocyabPages>
 
   Widget _buildClientTab() => ConsumerClient(application: widget.application);
   Widget _buildServerTab() => ConsumerServer(application: widget.application);
-  Widget _buildSettingsTab() => ConsumerSettings(application: widget.application);
+  Widget _buildSettingsTab() =>
+      ConsumerSettings(application: widget.application);
 
   Future<void> _selectMode(BuildContext context, AppMode mode) async {
     await widget.application.switchToMode(mode);
@@ -320,7 +308,11 @@ class _LocyabPagesState extends State<LocyabPages>
 class FadeInWidget extends StatefulWidget {
   final Widget child;
   final Duration duration;
-  const FadeInWidget({super.key, required this.child, this.duration = motionEntrance});
+  const FadeInWidget({
+    super.key,
+    required this.child,
+    this.duration = motionEntrance,
+  });
   @override
   State<FadeInWidget> createState() => _FadeInWidgetState();
 }
@@ -332,34 +324,57 @@ class _FadeInWidgetState extends State<FadeInWidget>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration)..forward();
-    _opacity = CurvedAnimation(parent: _controller, curve: const Interval(0, 0.5, curve: Curves.easeOut));
+    _controller = AnimationController(vsync: this, duration: widget.duration)
+      ..forward();
+    _opacity = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0, 0.5, curve: Curves.easeOut),
+    );
   }
+
   @override
-  void dispose() { _controller.dispose(); super.dispose(); }
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(animation: _opacity, builder: (context, child) {
-      return Opacity(opacity: _opacity.value, child: child);
-    }, child: widget.child);
+    return AnimatedBuilder(
+      animation: _opacity,
+      builder: (context, child) {
+        return Opacity(opacity: _opacity.value, child: child);
+      },
+      child: widget.child,
+    );
   }
 }
 
 class BoxTabIndicator extends Decoration {
   final Color color;
   final BorderRadius borderRadius;
-  const BoxTabIndicator({required this.color, this.borderRadius = BorderRadius.zero});
+  const BoxTabIndicator({
+    required this.color,
+    this.borderRadius = BorderRadius.zero,
+  });
   @override
   BoxPainter createBoxPainter([VoidCallback? onRequestPaint]) {
-    return _BoxTabPainter(color: color, borderRadius: borderRadius, onRequestPaint: onRequestPaint);
+    return _BoxTabPainter(
+      color: color,
+      borderRadius: borderRadius,
+      onRequestPaint: onRequestPaint,
+    );
   }
 }
 
 class _BoxTabPainter extends BoxPainter {
   final Color color;
   final BorderRadius borderRadius;
-  _BoxTabPainter({required this.color, required this.borderRadius, VoidCallback? onRequestPaint})
-      : super(onRequestPaint);
+  _BoxTabPainter({
+    required this.color,
+    required this.borderRadius,
+    VoidCallback? onRequestPaint,
+  }) : super(onRequestPaint);
   @override
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
     final s = configuration.size;
@@ -375,7 +390,11 @@ class ConsumerClient extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Client'), backgroundColor: context.surface, foregroundColor: context.textPrimary),
+      appBar: AppBar(
+        title: const Text('Client'),
+        backgroundColor: context.surface,
+        foregroundColor: context.textPrimary,
+      ),
       body: StreamBuilder<AppRuntimeState>(
         stream: application.stateStream,
         initialData: application.state,
@@ -401,7 +420,12 @@ class ConsumerClient extends StatelessWidget {
                   children: [
                     Text('Send location', style: context.headline),
                     const SizedBox(height: spacingX4),
-                    Text(state.statusMessage, style: context.bodySmall.copyWith(color: context.textSecondary)),
+                    Text(
+                      state.statusMessage,
+                      style: context.bodySmall.copyWith(
+                        color: context.textSecondary,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -425,32 +449,89 @@ class ConsumerClient extends StatelessWidget {
     return AnimatedContainer(
       duration: motionNormal,
       curve: Curves.easeOut,
-      padding: const EdgeInsets.symmetric(horizontal: spacingX10, vertical: spacingX6),
-      decoration: BoxDecoration(color: config.bg, borderRadius: BorderRadius.circular(radiusXLarge)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 6, height: 6, decoration: BoxDecoration(color: config.dot, shape: BoxShape.circle)),
-        const SizedBox(width: spacingX6),
-        Text(config.label, style: context.label.copyWith(color: config.fg, fontWeight: FontWeight.w500)),
-      ]),
+      padding: const EdgeInsets.symmetric(
+        horizontal: spacingX10,
+        vertical: spacingX6,
+      ),
+      decoration: BoxDecoration(
+        color: config.bg,
+        borderRadius: BorderRadius.circular(radiusXLarge),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: config.dot,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: spacingX6),
+          Text(
+            config.label,
+            style: context.label.copyWith(
+              color: config.fg,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   static _StatusConfig _statusConfig(ClientTransmissionStateKind kind) {
     switch (kind) {
       case ClientTransmissionStateKind.idle:
-        return const _StatusConfig(label: 'Ready', dot: Color(0xFF2E7D6B), bg: Color(0xFFD7EBE6), fg: Color(0xFF2E7D6B));
+        return const _StatusConfig(
+          label: 'Ready',
+          dot: Color(0xFF2E7D6B),
+          bg: Color(0xFFD7EBE6),
+          fg: Color(0xFF2E7D6B),
+        );
       case ClientTransmissionStateKind.acquiringLocation:
-        return const _StatusConfig(label: 'Acquiring', dot: Color(0xFFB8732A), bg: Color(0xFFF4E4D1), fg: Color(0xFFB8732A));
+        return const _StatusConfig(
+          label: 'Acquiring',
+          dot: Color(0xFFB8732A),
+          bg: Color(0xFFF4E4D1),
+          fg: Color(0xFFB8732A),
+        );
       case ClientTransmissionStateKind.sendingSms:
-        return const _StatusConfig(label: 'Sending', dot: Color(0xFF15395C), bg: Color(0xFFD6E2EE), fg: Color(0xFF15395C));
+        return const _StatusConfig(
+          label: 'Sending',
+          dot: Color(0xFF15395C),
+          bg: Color(0xFFD6E2EE),
+          fg: Color(0xFF15395C),
+        );
       case ClientTransmissionStateKind.sent:
-        return const _StatusConfig(label: 'Sent', dot: Color(0xFF2E7D6B), bg: Color(0xFFD7EBE6), fg: Color(0xFF2E7D6B));
+        return const _StatusConfig(
+          label: 'Sent',
+          dot: Color(0xFF2E7D6B),
+          bg: Color(0xFFD7EBE6),
+          fg: Color(0xFF2E7D6B),
+        );
       case ClientTransmissionStateKind.failed:
-        return const _StatusConfig(label: 'Failed', dot: Color(0xFFC4392B), bg: Color(0xFFF9DEDC), fg: Color(0xFFC4392B));
+        return const _StatusConfig(
+          label: 'Failed',
+          dot: Color(0xFFC4392B),
+          bg: Color(0xFFF9DEDC),
+          fg: Color(0xFFC4392B),
+        );
       case ClientTransmissionStateKind.stopped:
-        return const _StatusConfig(label: 'Stopped', dot: Color(0xFF5A6573), bg: Color(0xFFF0F3F6), fg: Color(0xFF5A6573));
+        return const _StatusConfig(
+          label: 'Stopped',
+          dot: Color(0xFF5A6573),
+          bg: Color(0xFFF0F3F6),
+          fg: Color(0xFF5A6573),
+        );
       case ClientTransmissionStateKind.configurationError:
-        return const _StatusConfig(label: 'Error', dot: Color(0xFFC4392B), bg: Color(0xFFF9DEDC), fg: Color(0xFFC4392B));
+        return const _StatusConfig(
+          label: 'Error',
+          dot: Color(0xFFC4392B),
+          bg: Color(0xFFF9DEDC),
+          fg: Color(0xFFC4392B),
+        );
     }
   }
 
@@ -458,125 +539,305 @@ class ConsumerClient extends StatelessWidget {
     final hasLocation = state.lastKnownLocation != null;
     return Container(
       padding: const EdgeInsets.all(spacingX16),
-      decoration: BoxDecoration(color: context.surface, borderRadius: BorderRadius.circular(radiusX16),
-        boxShadow: [BoxShadow(color: context.primary.withAlpha(8), blurRadius: 12, offset: const Offset(0, 4))]),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 36, height: 36, decoration: BoxDecoration(color: context.primary.withAlpha(15), borderRadius: BorderRadius.circular(radiusX8)),
-            child: Icon(Icons.location_on_outlined, color: context.primary, size: 18)),
-          const SizedBox(width: spacingX10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Current Location', style: context.label.copyWith(color: context.textSecondary)),
-            const SizedBox(height: spacingX4),
-            if (hasLocation) ...[
-              _coordinateRow(context, state.lastKnownLocation!),
-            ] else ...[
-              Text(state.kind == ClientTransmissionStateKind.acquiringLocation ? 'Acquiring...' : 'No location yet',
-                style: context.bodySmall.copyWith(color: context.textTertiary)),
+      decoration: BoxDecoration(
+        color: context.surface,
+        borderRadius: BorderRadius.circular(radiusX16),
+        boxShadow: [
+          BoxShadow(
+            color: context.primary.withAlpha(8),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: context.primary.withAlpha(15),
+                  borderRadius: BorderRadius.circular(radiusX8),
+                ),
+                child: Icon(
+                  Icons.location_on_outlined,
+                  color: context.primary,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: spacingX10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Current Location',
+                      style: context.label.copyWith(
+                        color: context.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: spacingX4),
+                    if (hasLocation) ...[
+                      _coordinateRow(context, state.lastKnownLocation!),
+                    ] else ...[
+                      Text(
+                        state.kind ==
+                                ClientTransmissionStateKind.acquiringLocation
+                            ? 'Acquiring...'
+                            : 'No location yet',
+                        style: context.bodySmall.copyWith(
+                          color: context.textTertiary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ],
-          ])),
-        ]),
-      ]),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _coordinateRow(BuildContext context, LatLng loc) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: spacingX10, vertical: spacingX6),
-      decoration: BoxDecoration(color: context.surfaceVariant, borderRadius: BorderRadius.circular(radiusX8)),
-      child: Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('LAT', style: context.label.copyWith(color: context.textTertiary, fontSize: 9)),
-          const SizedBox(height: spacingX2),
-          Text('${loc.latitude.toStringAsFixed(6)}', style: context.mono.copyWith(color: context.textPrimary, fontSize: 14, height: 1.2)),
-        ])),
-        const SizedBox(width: spacingX12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('LNG', style: context.label.copyWith(color: context.textTertiary, fontSize: 9)),
-          const SizedBox(height: spacingX2),
-          Text('${loc.longitude.toStringAsFixed(6)}', style: context.mono.copyWith(color: context.textPrimary, fontSize: 14, height: 1.2)),
-        ])),
-      ]),
+      padding: const EdgeInsets.symmetric(
+        horizontal: spacingX10,
+        vertical: spacingX6,
+      ),
+      decoration: BoxDecoration(
+        color: context.surfaceVariant,
+        borderRadius: BorderRadius.circular(radiusX8),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'LAT',
+                  style: context.label.copyWith(
+                    color: context.textTertiary,
+                    fontSize: 9,
+                  ),
+                ),
+                const SizedBox(height: spacingX2),
+                Text(
+                  loc.latitude.toStringAsFixed(6),
+                  style: context.mono.copyWith(
+                    color: context.textPrimary,
+                    fontSize: 14,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: spacingX12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'LNG',
+                  style: context.label.copyWith(
+                    color: context.textTertiary,
+                    fontSize: 9,
+                  ),
+                ),
+                const SizedBox(height: spacingX2),
+                Text(
+                  loc.longitude.toStringAsFixed(6),
+                  style: context.mono.copyWith(
+                    color: context.textPrimary,
+                    fontSize: 14,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _transmissionCard(BuildContext context, ClientTransmissionState state) {
+  Widget _transmissionCard(
+    BuildContext context,
+    ClientTransmissionState state,
+  ) {
     final isSending = state.kind == ClientTransmissionStateKind.sendingSms;
-    final canStart = state.kind == ClientTransmissionStateKind.stopped ||
+    final canStart =
+        state.kind == ClientTransmissionStateKind.stopped ||
         state.kind == ClientTransmissionStateKind.idle ||
         state.kind == ClientTransmissionStateKind.configurationError;
     return Container(
       padding: const EdgeInsets.all(spacingX16),
-      decoration: BoxDecoration(color: context.surface, borderRadius: BorderRadius.circular(radiusX16),
-        boxShadow: [BoxShadow(color: context.primary.withAlpha(8), blurRadius: 12, offset: const Offset(0, 4))]),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 36, height: 36, decoration: BoxDecoration(color: context.secondary.withAlpha(15), borderRadius: BorderRadius.circular(radiusX8)),
-            child: Icon(Icons.sms_outlined, color: context.secondary, size: 18)),
-          const SizedBox(width: spacingX10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Transmission', style: context.label.copyWith(color: context.textSecondary)),
-            const SizedBox(height: spacingX4),
-            Text(state.currentInterval?.description ?? '15 min', style: context.title.copyWith(color: context.textPrimary)),
-          ])),
-        ]),
-        const SizedBox(height: spacingX12),
-        Row(children: [
-          Expanded(child: Text('Server phone', style: context.label.copyWith(color: context.textSecondary))),
-          const SizedBox(width: spacingX8),
-          Expanded(
-            child: Container(decoration: BoxDecoration(color: context.surfaceVariant, borderRadius: BorderRadius.circular(radiusX10)),
-              child: TextField(
-                controller: TextEditingController(text: application.serverPhoneNumber ?? ''),
-                decoration: const InputDecoration(hintText: '+123****7890', hintStyle: TextStyle(fontSize: 13), border: InputBorder.none),
-                style: context.body.copyWith(fontFamily: 'monospace'),
-                onSubmitted: (v) => application.updateServerPhoneNumber(v),
-              )),
+      decoration: BoxDecoration(
+        color: context.surface,
+        borderRadius: BorderRadius.circular(radiusX16),
+        boxShadow: [
+          BoxShadow(
+            color: context.primary.withAlpha(8),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
-        ]),
-        const SizedBox(height: spacingX12),
-        Row(children: [
-          Expanded(child: Text('Interval', style: context.label.copyWith(color: context.textSecondary))),
-          const SizedBox(width: spacingX8),
-          Expanded(
-            child: DropdownButton<TransmissionInterval>(
-              value: application.transmissionInterval,
-              underline: const SizedBox(),
-              items: [
-                TransmissionInterval.fromMinutes(1),
-                TransmissionInterval.fromMinutes(5),
-                TransmissionInterval.fromMinutes(15),
-                TransmissionInterval.fromMinutes(30),
-                TransmissionInterval.fromMinutes(60),
-                TransmissionInterval.fromMinutes(120),
-                TransmissionInterval.fromMinutes(600),
-                TransmissionInterval.fromMinutes(1440),
-              ].map((iv) => DropdownMenuItem(value: iv, child: Text(iv.description))).toList(),
-              onChanged: (v) { if (v != null) application.updateTransmissionInterval(v); },
-            ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: context.secondary.withAlpha(15),
+                  borderRadius: BorderRadius.circular(radiusX8),
+                ),
+                child: Icon(
+                  Icons.sms_outlined,
+                  color: context.secondary,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: spacingX10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Transmission',
+                      style: context.label.copyWith(
+                        color: context.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: spacingX4),
+                    Text(
+                      state.currentInterval?.description ?? '15 min',
+                      style: context.title.copyWith(color: context.textPrimary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ]),
-        const SizedBox(height: spacingX16),
-        Row(children: [
-          Expanded(
-            child: FilledButton.icon(
-              onPressed: canStart ? () => application.startTransmission() : null,
-              icon: isSending ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.play_arrow),
-              label: Text(isSending ? '' : 'Start'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            ),
+          const SizedBox(height: spacingX12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Server phone',
+                  style: context.label.copyWith(color: context.textSecondary),
+                ),
+              ),
+              const SizedBox(width: spacingX8),
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: context.surfaceVariant,
+                    borderRadius: BorderRadius.circular(radiusX10),
+                  ),
+                  child: TextField(
+                    controller: TextEditingController(
+                      text: application.serverPhoneNumber ?? '',
+                    ),
+                    decoration: const InputDecoration(
+                      hintText: '+123****7890',
+                      hintStyle: TextStyle(fontSize: 13),
+                      border: InputBorder.none,
+                    ),
+                    style: context.body.copyWith(fontFamily: 'monospace'),
+                    onSubmitted: (v) => application.updateServerPhoneNumber(v),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: spacingX10),
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () => application.stopTransmission(),
-              icon: const Icon(Icons.stop),
-              label: const Text('Stop'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            ),
+          const SizedBox(height: spacingX12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Interval',
+                  style: context.label.copyWith(color: context.textSecondary),
+                ),
+              ),
+              const SizedBox(width: spacingX8),
+              Expanded(
+                child: DropdownButton<TransmissionInterval>(
+                  value: application.transmissionInterval,
+                  underline: const SizedBox(),
+                  items:
+                      [
+                            TransmissionInterval.fromMinutes(1),
+                            TransmissionInterval.fromMinutes(5),
+                            TransmissionInterval.fromMinutes(15),
+                            TransmissionInterval.fromMinutes(30),
+                            TransmissionInterval.fromMinutes(60),
+                            TransmissionInterval.fromMinutes(120),
+                            TransmissionInterval.fromMinutes(600),
+                            TransmissionInterval.fromMinutes(1440),
+                          ]
+                          .map(
+                            (iv) => DropdownMenuItem(
+                              value: iv,
+                              child: Text(iv.description),
+                            ),
+                          )
+                          .toList(),
+                  onChanged: (v) {
+                    if (v != null) application.updateTransmissionInterval(v);
+                  },
+                ),
+              ),
+            ],
           ),
-        ]),
-      ]),
+          const SizedBox(height: spacingX16),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: canStart
+                      ? () => application.startTransmission()
+                      : null,
+                  icon: isSending
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.play_arrow),
+                  label: Text(isSending ? '' : 'Start'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                ),
+              ),
+              const SizedBox(width: spacingX10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => application.stopTransmission(),
+                  icon: const Icon(Icons.stop),
+                  label: const Text('Stop'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -584,19 +845,41 @@ class ConsumerClient extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: spacingX8),
       padding: const EdgeInsets.all(spacingX12),
-      decoration: BoxDecoration(color: context.success.withAlpha(12), borderRadius: BorderRadius.circular(radiusX12),
-        border: Border.all(color: context.success.withAlpha(30))),
-      child: Row(children: [
-        Icon(Icons.check_circle_outline, color: context.success, size: 14),
-        const SizedBox(width: spacingX8),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Last sent', style: context.label.copyWith(color: context.textSecondary)),
-          const SizedBox(height: spacingX2),
-          Text(_formatDateTime(state.lastSentAt!), style: context.bodySmall.copyWith(fontFamily: 'monospace')),
-        ])),
-        const SizedBox(width: spacingX8),
-        Text('OK', style: context.label.copyWith(color: context.success, fontWeight: FontWeight.w600)),
-      ]),
+      decoration: BoxDecoration(
+        color: context.success.withAlpha(12),
+        borderRadius: BorderRadius.circular(radiusX12),
+        border: Border.all(color: context.success.withAlpha(30)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle_outline, color: context.success, size: 14),
+          const SizedBox(width: spacingX8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Last sent',
+                  style: context.label.copyWith(color: context.textSecondary),
+                ),
+                const SizedBox(height: spacingX2),
+                Text(
+                  _formatDateTime(state.lastSentAt!),
+                  style: context.bodySmall.copyWith(fontFamily: 'monospace'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: spacingX8),
+          Text(
+            'OK',
+            style: context.label.copyWith(
+              color: context.success,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -610,7 +893,12 @@ class _StatusConfig {
   final Color dot;
   final Color bg;
   final Color fg;
-  const _StatusConfig({required this.label, required this.dot, required this.bg, required this.fg});
+  const _StatusConfig({
+    required this.label,
+    required this.dot,
+    required this.bg,
+    required this.fg,
+  });
 }
 
 class ConsumerServer extends StatelessWidget {
@@ -619,7 +907,11 @@ class ConsumerServer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Server'), backgroundColor: context.surface, foregroundColor: context.textPrimary),
+      appBar: AppBar(
+        title: const Text('Server'),
+        backgroundColor: context.surface,
+        foregroundColor: context.textPrimary,
+      ),
       body: StreamBuilder<AppRuntimeState>(
         stream: application.stateStream,
         initialData: application.state,
@@ -637,16 +929,29 @@ class ConsumerServer extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(spacingX16),
         children: [
-          Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Receive locations', style: context.headline),
-              const SizedBox(height: spacingX4),
-              Text(state.statusMessage, style: context.bodySmall.copyWith(color: context.textSecondary)),
-            ])),
-            _statusPill(context, state),
-          ]),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Receive locations', style: context.headline),
+                    const SizedBox(height: spacingX4),
+                    Text(
+                      state.statusMessage,
+                      style: context.bodySmall.copyWith(
+                        color: context.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _statusPill(context, state),
+            ],
+          ),
           const SizedBox(height: spacingX20),
-          if (state.lastValidLocation != null) _receivedLocationCard(context, state),
+          if (state.lastValidLocation != null)
+            _receivedLocationCard(context, state),
           const SizedBox(height: spacingX16),
           _receiveStatusCard(context, state),
           const SizedBox(height: spacingX16),
@@ -660,28 +965,75 @@ class ConsumerServer extends StatelessWidget {
     final config = _statusConfig(state.kind);
     return AnimatedContainer(
       duration: motionNormal,
-      padding: const EdgeInsets.symmetric(horizontal: spacingX10, vertical: spacingX6),
-      decoration: BoxDecoration(color: config.bg, borderRadius: BorderRadius.circular(radiusXLarge)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 6, height: 6, decoration: BoxDecoration(color: config.dot, shape: BoxShape.circle)),
-        const SizedBox(width: spacingX6),
-        Text(config.label, style: context.label.copyWith(color: config.fg, fontWeight: FontWeight.w500)),
-      ]),
+      padding: const EdgeInsets.symmetric(
+        horizontal: spacingX10,
+        vertical: spacingX6,
+      ),
+      decoration: BoxDecoration(
+        color: config.bg,
+        borderRadius: BorderRadius.circular(radiusXLarge),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: config.dot,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: spacingX6),
+          Text(
+            config.label,
+            style: context.label.copyWith(
+              color: config.fg,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   static _StatusConfig _statusConfig(ServerReceiveStateKind kind) {
     switch (kind) {
       case ServerReceiveStateKind.notListening:
-        return const _StatusConfig(label: 'Not listening', dot: Color(0xFF5A6573), bg: Color(0xFFF0F3F6), fg: Color(0xFF5A6573));
+        return const _StatusConfig(
+          label: 'Not listening',
+          dot: Color(0xFF5A6573),
+          bg: Color(0xFFF0F3F6),
+          fg: Color(0xFF5A6573),
+        );
       case ServerReceiveStateKind.listening:
-        return const _StatusConfig(label: 'Listening', dot: Color(0xFF2E7D6B), bg: Color(0xFFD7EBE6), fg: Color(0xFF2E7D6B));
+        return const _StatusConfig(
+          label: 'Listening',
+          dot: Color(0xFF2E7D6B),
+          bg: Color(0xFFD7EBE6),
+          fg: Color(0xFF2E7D6B),
+        );
       case ServerReceiveStateKind.validLocationReceived:
-        return const _StatusConfig(label: 'Received', dot: Color(0xFF15395C), bg: Color(0xFFD6E2EE), fg: Color(0xFF15395C));
+        return const _StatusConfig(
+          label: 'Received',
+          dot: Color(0xFF15395C),
+          bg: Color(0xFFD6E2EE),
+          fg: Color(0xFF15395C),
+        );
       case ServerReceiveStateKind.invalidMessage:
-        return const _StatusConfig(label: 'Ignored', dot: Color(0xFFB8732A), bg: Color(0xFFF4E4D1), fg: Color(0xFFB8732A));
+        return const _StatusConfig(
+          label: 'Ignored',
+          dot: Color(0xFFB8732A),
+          bg: Color(0xFFF4E4D1),
+          fg: Color(0xFFB8732A),
+        );
       case ServerReceiveStateKind.receiveError:
-        return const _StatusConfig(label: 'Error', dot: Color(0xFFC4392B), bg: Color(0xFFF9DEDC), fg: Color(0xFFC4392B));
+        return const _StatusConfig(
+          label: 'Error',
+          dot: Color(0xFFC4392B),
+          bg: Color(0xFFF9DEDC),
+          fg: Color(0xFFC4392B),
+        );
     }
   }
 
@@ -689,100 +1041,329 @@ class ConsumerServer extends StatelessWidget {
     final loc = state.lastValidLocation!;
     return Container(
       padding: const EdgeInsets.all(spacingX16),
-      decoration: BoxDecoration(color: context.surface, borderRadius: BorderRadius.circular(radiusX16),
-        boxShadow: [BoxShadow(color: context.primary.withAlpha(8), blurRadius: 12, offset: const Offset(0, 4))]),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 36, height: 36, decoration: BoxDecoration(color: context.primary.withAlpha(15), borderRadius: BorderRadius.circular(radiusX8)),
-            child: Icon(Icons.location_on, color: context.primary, size: 18)),
-          const SizedBox(width: spacingX10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Latest location', style: context.label.copyWith(color: context.textSecondary)),
-            const SizedBox(height: spacingX6),
-            Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: spacingX12, vertical: spacingX8),
-              decoration: BoxDecoration(color: context.surfaceVariant, borderRadius: BorderRadius.circular(radiusX8)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Text('LAT', style: context.label.copyWith(color: context.textTertiary, fontSize: 9)),
-                  const Spacer(),
-                  Text('LNG', style: context.label.copyWith(color: context.textTertiary, fontSize: 9)),
-                ]),
-                const SizedBox(height: spacingX4),
-                Row(children: [
-                  Expanded(child: Text('${loc.latitude.toStringAsFixed(6)}', style: context.mono.copyWith(color: context.textPrimary, fontSize: 14))),
-                  const SizedBox(width: spacingX12),
-                  Expanded(child: Text('${loc.longitude.toStringAsFixed(6)}', style: context.mono.copyWith(color: context.textPrimary, fontSize: 14))),
-                ]),
-              ]),
+      decoration: BoxDecoration(
+        color: context.surface,
+        borderRadius: BorderRadius.circular(radiusX16),
+        boxShadow: [
+          BoxShadow(
+            color: context.primary.withAlpha(8),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: context.primary.withAlpha(15),
+                  borderRadius: BorderRadius.circular(radiusX8),
+                ),
+                child: Icon(
+                  Icons.location_on,
+                  color: context.primary,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: spacingX10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Latest location',
+                      style: context.label.copyWith(
+                        color: context.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: spacingX6),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: spacingX12,
+                        vertical: spacingX8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.surfaceVariant,
+                        borderRadius: BorderRadius.circular(radiusX8),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'LAT',
+                                style: context.label.copyWith(
+                                  color: context.textTertiary,
+                                  fontSize: 9,
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                'LNG',
+                                style: context.label.copyWith(
+                                  color: context.textTertiary,
+                                  fontSize: 9,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: spacingX4),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  loc.latitude.toStringAsFixed(6),
+                                  style: context.mono.copyWith(
+                                    color: context.textPrimary,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: spacingX12),
+                              Expanded(
+                                child: Text(
+                                  loc.longitude.toStringAsFixed(6),
+                                  style: context.mono.copyWith(
+                                    color: context.textPrimary,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 1, color: Colors.transparent),
+          Padding(
+            padding: const EdgeInsets.all(spacingX16),
+            child: Row(
+              children: [
+                Icon(Icons.access_time, color: context.textTertiary, size: 13),
+                const SizedBox(width: spacingX4),
+                Expanded(
+                  child: Text(
+                    'Received: ${_formatDateTime(state.lastReceivedAt!)}',
+                    style: context.bodySmall.copyWith(
+                      color: context.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ])),
-        ]),
-        const Divider(height: 1, color: Colors.transparent),
-        Padding(padding: const EdgeInsets.all(spacingX16), child: Row(children: [
-          Icon(Icons.access_time, color: context.textTertiary, size: 13),
-          const SizedBox(width: spacingX4),
-          Expanded(child: Text('Received: ${_formatDateTime(state.lastReceivedAt!)}', style: context.bodySmall.copyWith(color: context.textSecondary))),
-        ])),
-        Padding(padding: const EdgeInsets.all(spacingX16), child: Row(children: [
-          Icon(Icons.person_outline, color: context.textTertiary, size: 13),
-          const SizedBox(width: spacingX4),
-          Expanded(child: Text('From: ${state.lastSender ?? 'unknown'}', style: context.bodySmall.copyWith(color: context.textSecondary))),
-        ])),
-      ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(spacingX16),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.person_outline,
+                  color: context.textTertiary,
+                  size: 13,
+                ),
+                const SizedBox(width: spacingX4),
+                Expanded(
+                  child: Text(
+                    'From: ${state.lastSender ?? 'unknown'}',
+                    style: context.bodySmall.copyWith(
+                      color: context.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _receiveStatusCard(BuildContext context, ServerReceiveState state) {
-    return Row(children: [
-      Expanded(child: _statTile(context, 'Valid messages', '${state.validMessagesReceived}', Icons.check_circle_outline, Color(0xFF2E7D6B))),
-      const SizedBox(width: spacingX12),
-      Expanded(child: _statTile(context, 'Last update', state.lastReceivedAt != null ? _formatDateTime(state.lastReceivedAt!) : '—', Icons.access_time, Color(0xFF5A6573))),
-    ]);
+    return Row(
+      children: [
+        Expanded(
+          child: _statTile(
+            context,
+            'Valid messages',
+            '${state.validMessagesReceived}',
+            Icons.check_circle_outline,
+            Color(0xFF2E7D6B),
+          ),
+        ),
+        const SizedBox(width: spacingX12),
+        Expanded(
+          child: _statTile(
+            context,
+            'Last update',
+            state.lastReceivedAt != null
+                ? _formatDateTime(state.lastReceivedAt!)
+                : '—',
+            Icons.access_time,
+            Color(0xFF5A6573),
+          ),
+        ),
+      ],
+    );
   }
 
-  Widget _statTile(BuildContext context, String label, String value, IconData icon, Color color) {
-    return Container(padding: const EdgeInsets.all(spacingX10), decoration: BoxDecoration(color: context.surface, borderRadius: BorderRadius.circular(radiusX10), border: Border.all(color: context.divider)),
-      child: Row(children: [
-        Container(width: 28, height: 28, decoration: BoxDecoration(color: color.withAlpha(15), borderRadius: BorderRadius.circular(radiusX6)), child: Icon(icon, color: color, size: 14)),
-        const SizedBox(width: spacingX8),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: context.label.copyWith(color: context.textSecondary, fontSize: 10)),
-          const SizedBox(height: spacingX2),
-          Text(value, style: context.body.copyWith(fontWeight: FontWeight.w600, height: 1.2)),
-        ])),
-      ]),
+  Widget _statTile(
+    BuildContext context,
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(spacingX10),
+      decoration: BoxDecoration(
+        color: context.surface,
+        borderRadius: BorderRadius.circular(radiusX10),
+        border: Border.all(color: context.divider),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: color.withAlpha(15),
+              borderRadius: BorderRadius.circular(radiusX6),
+            ),
+            child: Icon(icon, color: color, size: 14),
+          ),
+          const SizedBox(width: spacingX8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: context.label.copyWith(
+                    color: context.textSecondary,
+                    fontSize: 10,
+                  ),
+                ),
+                const SizedBox(height: spacingX2),
+                Text(
+                  value,
+                  style: context.body.copyWith(
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _listenCard(BuildContext context, ServerReceiveState state) {
     return Container(
       padding: const EdgeInsets.all(spacingX16),
-      decoration: BoxDecoration(color: context.surface, borderRadius: BorderRadius.circular(radiusX16),
-        boxShadow: [BoxShadow(color: context.primary.withAlpha(8), blurRadius: 12, offset: const Offset(0, 4))]),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 36, height: 36, decoration: BoxDecoration(color: context.secondary.withAlpha(15), borderRadius: BorderRadius.circular(radiusX8)),
-            child: Icon(Icons.notification_important_outlined, color: context.secondary, size: 18)),
-          const SizedBox(width: spacingX10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('SMS listening', style: context.label.copyWith(color: context.textSecondary)),
-            const SizedBox(height: spacingX2),
-            Text(state.isListening ? 'Receiving incoming SMS' : 'Tap to start receiving', style: context.body.copyWith(color: state.isListening ? context.secondary : context.textSecondary)),
-          ])),
-        ]),
-        const SizedBox(height: spacingX12),
-        Row(children: [
-          Expanded(child: CupertinoSwitch(value: state.isListening, activeColor: context.secondary, onChanged: (v) {
-            if (v) application.startListening(); else application.stopListening();
-          })),
-          const SizedBox(width: spacingX8),
-          Text(state.isListening ? 'On' : 'Off', style: context.title.copyWith(color: state.isListening ? context.secondary : context.textSecondary)),
-        ]),
-      ]),
+      decoration: BoxDecoration(
+        color: context.surface,
+        borderRadius: BorderRadius.circular(radiusX16),
+        boxShadow: [
+          BoxShadow(
+            color: context.primary.withAlpha(8),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: context.secondary.withAlpha(15),
+                  borderRadius: BorderRadius.circular(radiusX8),
+                ),
+                child: Icon(
+                  Icons.notification_important_outlined,
+                  color: context.secondary,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: spacingX10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'SMS listening',
+                      style: context.label.copyWith(
+                        color: context.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: spacingX2),
+                    Text(
+                      state.isListening
+                          ? 'Receiving incoming SMS'
+                          : 'Tap to start receiving',
+                      style: context.body.copyWith(
+                        color: state.isListening
+                            ? context.secondary
+                            : context.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: spacingX12),
+          Row(
+            children: [
+              Expanded(
+                child: CupertinoSwitch(
+                  value: state.isListening,
+                  activeTrackColor: context.secondary,
+                  onChanged: (v) {
+                    if (v) {
+                      application.startListening();
+                    } else {
+                      application.stopListening();
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(width: spacingX8),
+              Text(
+                state.isListening ? 'On' : 'Off',
+                style: context.title.copyWith(
+                  color: state.isListening
+                      ? context.secondary
+                      : context.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
-  String _formatDateTime(DateTime dt) => '${dt.year}/${dt.month}/${dt.day} ${dt.hour}:${dt.minute.toString().padLeft(2, '0')}';
+  String _formatDateTime(DateTime dt) =>
+      '${dt.year}/${dt.month}/${dt.day} ${dt.hour}:${dt.minute.toString().padLeft(2, '0')}';
 }
 
 class ConsumerSettings extends StatelessWidget {
@@ -791,21 +1372,43 @@ class ConsumerSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings'), backgroundColor: context.surface, foregroundColor: context.textPrimary),
+      appBar: AppBar(
+        title: const Text('Settings'),
+        backgroundColor: context.surface,
+        foregroundColor: context.textPrimary,
+      ),
       body: ListView(
         padding: const EdgeInsets.all(spacingX16),
         children: [
           _sectionHeader(context, 'Connection'),
-          _settingsRow(context, icon: Icons.numbers, title: 'Server phone number',
-            subtitle: application.serverPhoneNumber ?? 'Not configured'),
-          _settingsRow(context, icon: Icons.timer, title: 'Transmission interval',
-            subtitle: application.transmissionInterval?.description ?? '15 min'),
+          _settingsRow(
+            context,
+            icon: Icons.numbers,
+            title: 'Server phone number',
+            subtitle: application.serverPhoneNumber ?? 'Not configured',
+          ),
+          _settingsRow(
+            context,
+            icon: Icons.timer,
+            title: 'Transmission interval',
+            subtitle: application.transmissionInterval?.description ?? '15 min',
+          ),
           const SizedBox(height: spacingX20),
           _sectionHeader(context, 'Appearance'),
-          _settingsRow(context, icon: Icons.palette_outlined, title: 'Theme', subtitle: 'System'),
+          _settingsRow(
+            context,
+            icon: Icons.palette_outlined,
+            title: 'Theme',
+            subtitle: 'System',
+          ),
           const SizedBox(height: spacingX20),
           _sectionHeader(context, 'About'),
-          _settingsRow(context, icon: Icons.info_outlined, title: 'Diagnostics', subtitle: 'Version 1.0.0'),
+          _settingsRow(
+            context,
+            icon: Icons.info_outlined,
+            title: 'Diagnostics',
+            subtitle: 'Version 1.0.0',
+          ),
           const SizedBox(height: spacingX32),
         ],
       ),
@@ -814,24 +1417,78 @@ class ConsumerSettings extends StatelessWidget {
 
   Widget _sectionHeader(BuildContext context, String title) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(spacingX16, spacingX16, spacingX16, spacingX8),
-      child: Text(title, style: context.label.copyWith(color: context.primary, fontWeight: FontWeight.w600, letterSpacing: 0.4)),
+      padding: const EdgeInsets.fromLTRB(
+        spacingX16,
+        spacingX16,
+        spacingX16,
+        spacingX8,
+      ),
+      child: Text(
+        title,
+        style: context.label.copyWith(
+          color: context.primary,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.4,
+        ),
+      ),
     );
   }
 
-  Widget _settingsRow(BuildContext context, {required IconData icon, required String title, String? subtitle}) {
-    return Material(color: Colors.transparent, child: InkWell(
-      borderRadius: BorderRadius.circular(radiusX10),
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: spacingX16, vertical: spacingX10), child: Row(children: [
-        Container(width: 36, height: 36, decoration: BoxDecoration(color: context.primary.withAlpha(12), borderRadius: BorderRadius.circular(radiusX8)),
-          child: Icon(icon, color: context.primary, size: 16)),
-        const SizedBox(width: spacingX12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: context.body.copyWith(color: context.textPrimary, fontWeight: FontWeight.w500)),
-          if (subtitle != null) ...[const SizedBox(height: spacingX1), Text(subtitle, style: context.bodySmall.copyWith(color: context.textSecondary))],
-        ])),
-        Icon(Icons.chevron_right, color: context.textTertiary, size: 16),
-      ])),
-    ));
+  Widget _settingsRow(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    String? subtitle,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(radiusX10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: spacingX16,
+            vertical: spacingX10,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: context.primary.withAlpha(12),
+                  borderRadius: BorderRadius.circular(radiusX8),
+                ),
+                child: Icon(icon, color: context.primary, size: 16),
+              ),
+              const SizedBox(width: spacingX12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: context.body.copyWith(
+                        color: context.textPrimary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: spacingX1),
+                      Text(
+                        subtitle,
+                        style: context.bodySmall.copyWith(
+                          color: context.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: context.textTertiary, size: 16),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

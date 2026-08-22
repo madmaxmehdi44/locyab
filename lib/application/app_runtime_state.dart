@@ -47,11 +47,17 @@ class ClientTransmissionState {
   }) {
     return ClientTransmissionState(
       kind: kind ?? this.kind,
-      lastKnownLocation: clearLocation ? null : (lastKnownLocation ?? this.lastKnownLocation),
+      lastKnownLocation: clearLocation
+          ? null
+          : (lastKnownLocation ?? this.lastKnownLocation),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      lastSendResult: clearLastSendResult ? null : (lastSendResult ?? this.lastSendResult),
+      lastSendResult: clearLastSendResult
+          ? null
+          : (lastSendResult ?? this.lastSendResult),
       lastSentAt: clearLastSentAt ? null : (lastSentAt ?? this.lastSentAt),
-      currentInterval: clearCurrentInterval ? null : (currentInterval ?? this.currentInterval),
+      currentInterval: clearCurrentInterval
+          ? null
+          : (currentInterval ?? this.currentInterval),
     );
   }
 
@@ -119,10 +125,15 @@ class ServerReceiveState {
   }) {
     return ServerReceiveState(
       kind: kind ?? this.kind,
-      lastValidLocation: clearLocation ? null : (lastValidLocation ?? this.lastValidLocation),
-      lastReceivedAt: clearLastReceivedAt ? null : (lastReceivedAt ?? this.lastReceivedAt),
+      lastValidLocation: clearLocation
+          ? null
+          : (lastValidLocation ?? this.lastValidLocation),
+      lastReceivedAt: clearLastReceivedAt
+          ? null
+          : (lastReceivedAt ?? this.lastReceivedAt),
       lastSender: clearLastSender ? null : (lastSender ?? this.lastSender),
-      validMessagesReceived: validMessagesReceived ?? this.validMessagesReceived,
+      validMessagesReceived:
+          validMessagesReceived ?? this.validMessagesReceived,
       isListening: isListening ?? this.isListening,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );

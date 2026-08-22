@@ -1,7 +1,10 @@
 allprojects {
     repositories {
-        google()
+        // Aliyun mirror of Google Maven: dl.google.com is unreachable (403/404)
+        // from this network.
+        maven("https://maven.aliyun.com/repository/google")
         mavenCentral()
+        google()
     }
 }
 
