@@ -12,6 +12,7 @@ enum ClientTransmissionStateKind {
   failed,
   stopped,
   configurationError,
+  smsBlockedForDiagnosticVerification,
 }
 
 /// Immutable state snapshot for the Client runtime.
@@ -68,7 +69,7 @@ class ClientTransmissionState {
       case ClientTransmissionStateKind.acquiringLocation:
         return 'Acquiring location...';
       case ClientTransmissionStateKind.sendingSms:
-        return 'Sending SMS...';
+        return errorMessage ?? 'Sending SMS...';
       case ClientTransmissionStateKind.sent:
         return 'Location sent';
       case ClientTransmissionStateKind.failed:
@@ -77,6 +78,8 @@ class ClientTransmissionState {
         return 'Stopped';
       case ClientTransmissionStateKind.configurationError:
         return errorMessage ?? 'Configuration error';
+      case ClientTransmissionStateKind.smsBlockedForDiagnosticVerification:
+        return errorMessage ?? 'SMS BLOCKED FOR DIAGNOSTIC VERIFICATION';
     }
   }
 }

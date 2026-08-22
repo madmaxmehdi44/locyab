@@ -160,6 +160,7 @@ extension LocyabTypography on BuildContext {
 const double spacingX1 = 1.0;
 const double spacingX2 = 2.0;
 const double spacingX4 = 4.0;
+const double spacingX5 = 5.0;
 const double spacingX6 = 6.0;
 const double spacingX8 = 8.0;
 const double spacingX10 = 10.0;
@@ -169,7 +170,7 @@ const double spacingX16 = 16.0;
 const double spacingX20 = 20.0;
 const double spacingX24 = 24.0;
 const double spacingX32 = 32.0;
-const double spacingX40 = 40.0;
+const double spacingX44 = 44.0;
 const double spacingX48 = 48.0;
 
 // --- Radii -----------------------------------------------------------------

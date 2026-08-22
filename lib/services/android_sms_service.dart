@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import '../domain/sms_event.dart';
 import 'sms_service.dart';
+import 'sms_diagnostics_gate.dart';
 
 /// Platform-specific SMS service using Flutter↔Kotlin MethodChannel/EventChannel.
 class AndroidSmsService implements SmsService {
@@ -12,6 +13,11 @@ class AndroidSmsService implements SmsService {
 
   @override
   Future<SmsSendResult> sendSms(String phoneNumber, String message) async {
+    // DIAGNOSTIC SMS SAFETY GATE — must be checked before any real SMS send.
+    if (!realSmsTransmissionAllowed) {
+      return SmsSendResult.unknown;
+    }
+
     if (phoneNumber.isEmpty || !_isPhoneNumberValid(phoneNumber)) {
       return SmsSendResult.invalidNumber;
     }

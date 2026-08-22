@@ -35,15 +35,26 @@ class ServerRuntime {
   final _stateController = StreamController<ServerReceiveState>.broadcast();
   Stream<ServerReceiveState> get stateStream => _stateController.stream;
 
-  ServerRuntime({
-    required this._smsService,
-    required this._persistence,
-  });
+  /// Diagnostic logging.
+  final _diagnosticLog = <String>[];
+  List<String> get diagnosticLog => List.unmodifiable(_diagnosticLog);
+  void _log(String message) {
+    _diagnosticLog.add('${DateTime.now().millisecond}: $message');
+    if (_diagnosticLog.length > 200) {
+      _diagnosticLog.removeRange(0, _diagnosticLog.length - 200);
+    }
+  }
+
+  ServerRuntime({required this._smsService, required this._persistence});
 
   /// Initializes the server by loading persisted state.
   Future<ServerReceiveState> initialize() async {
+    _log('ServerRuntime.initialize() BEGIN');
+
     final lastLocation = await _persistence.getLastLocation();
     final lastUpdateTime = await _persistence.getLastUpdateTime();
+
+    _log('initialize: lastLocation=$lastLocation, lastUpdateTime=$lastUpdateTime');
 
     if (lastLocation != null && lastUpdateTime != null) {
       _state = _state.copyWith(
@@ -52,19 +63,24 @@ class ServerRuntime {
         lastReceivedAt: DateTime.fromMillisecondsSinceEpoch(lastUpdateTime),
         clearLocation: false,
       );
+      _log('initialize: restored persisted state');
     }
 
     _emitState();
+    _log('initialize: DONE');
     return _state;
   }
 
   /// Starts listening for incoming SMS.
   Future<void> start() async {
+    _log('ServerRuntime.start() BEGIN');
+
     _state = _state.copyWith(
       kind: ServerReceiveStateKind.listening,
       clearError: true,
     );
     _emitState();
+    _log('start: state=listening');
 
     _smsSubscription?.cancel();
     _smsSubscription = _smsService.getIncomingSmsStream().listen(
@@ -76,18 +92,24 @@ class ServerRuntime {
           clearError: false,
         );
         _emitState();
+        _log('stream ERROR: $error');
       },
     );
+    _log('start: subscription active');
   }
 
   /// Stops listening for incoming SMS.
   void stop() {
+    _log('ServerRuntime.stop() BEGIN');
     _smsSubscription?.cancel();
     _smsSubscription = null;
+    _log('stop: DONE');
   }
 
   /// Processes an incoming SMS message.
   void _onIncomingSms(IncomingSms sms) {
+    _log('SMS received: sender=${sms.sender}, body=${sms.body}');
+
     final parseResult = CoordinateParser.parse(sms.body);
 
     if (parseResult.isFailure) {
@@ -97,6 +119,7 @@ class ServerRuntime {
         clearError: true,
       );
       _emitState();
+      _log('SMS: invalid — "${sms.body}" → kind=invalidMessage');
       return;
     }
 
@@ -112,6 +135,8 @@ class ServerRuntime {
       clearError: true,
     );
     _emitState();
+    _log('SMS: valid ${location.latitude},${location.longitude} from ${sms.sender}');
+    _log('SMS: validMessagesReceived=${_state.validMessagesReceived}');
 
     _persistLocation(location, now);
   }
@@ -120,17 +145,15 @@ class ServerRuntime {
     try {
       await _persistence.saveLastLocation(location);
       await _persistence.saveLastUpdateTime(timestamp.millisecondsSinceEpoch);
+      _log('persist: saved location to persistence');
     } catch (e) {
-      // Don't crash
+      _log('persist: ERROR — $e');
     }
   }
 
   void dispose() {
     stop();
     _stateController.close();
-  }
-
-  void _emitState() {
-    _stateController.add(_state);
+    _log('ServerRuntime.dispose()');
   }
 }

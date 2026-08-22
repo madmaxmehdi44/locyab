@@ -6,6 +6,8 @@ import '../domain/app_mode.dart';
 import '../domain/lat_lng.dart';
 import '../domain/transmission_interval.dart';
 import '../theme/app_theme.dart';
+import 'components.dart';
+import 'status_colors.dart';
 
 class LocyabPages extends StatefulWidget {
   final ApplicationRuntime application;
@@ -67,6 +69,10 @@ class _LocyabPagesState extends State<LocyabPages>
     widget.application.dispose();
     super.dispose();
   }
+
+  bool get _isClientMode => widget.application.mode == AppMode.client;
+
+  bool get _isServerMode => widget.application.mode == AppMode.server;
 
   @override
   Widget build(BuildContext context) {
@@ -408,10 +414,20 @@ class ConsumerClient extends StatelessWidget {
   }
 
   Widget _buildClientBody(BuildContext context, ClientTransmissionState state) {
+    final isIdle = state.kind == ClientTransmissionStateKind.idle;
+    final isSending = state.kind == ClientTransmissionStateKind.sendingSms;
+    final isSmsBlocked = state.errorMessage != null &&
+        state.errorMessage!.contains('SMS BLOCKED FOR DIAGNOSTIC VERIFICATION');
+    final canStart =
+        state.kind == ClientTransmissionStateKind.stopped ||
+        state.kind == ClientTransmissionStateKind.idle ||
+        state.kind == ClientTransmissionStateKind.configurationError;
+
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(spacingX16),
         children: [
+          // Status header row
           Row(
             children: [
               Expanded(
@@ -429,14 +445,35 @@ class ConsumerClient extends StatelessWidget {
                   ],
                 ),
               ),
-              _statusPill(context, state),
+              StatusPill(
+                label: state.statusMessage,
+                dotColor: _statusColor(state.kind, 'dot'),
+                bgColor: _statusColor(state.kind, 'bg'),
+                textColor: _statusColor(state.kind, 'fg'),
+              ),
             ],
           ),
           const SizedBox(height: spacingX20),
-          _locationCard(context, state),
+          // Hero location card
+          if (state.lastKnownLocation != null)
+            HeroLocationAction(
+              location: state.lastKnownLocation!,
+              kind: state.kind,
+              statusText: state.statusMessage,
+              isAcquiring:
+                  state.kind == ClientTransmissionStateKind.acquiringLocation,
+              isSending: isSending,
+              canStart: canStart,
+              onStart: () => application.startTransmission(),
+              onStop: () => application.stopTransmission(),
+            )
+          else
+            _locationCard(context, state),
           const SizedBox(height: spacingX16),
+          // Transmission card
           _transmissionCard(context, state),
           const SizedBox(height: spacingX16),
+          // Last sent card
           if (state.lastSentAt != null) _lastSentCard(context, state),
           const SizedBox(height: spacingX8),
         ],
@@ -444,8 +481,18 @@ class ConsumerClient extends StatelessWidget {
     );
   }
 
+  Color _statusColor(ClientTransmissionStateKind kind, String channel) {
+    final color = switch (channel) {
+      'dot' => ClientStatusColors.dot(kind),
+      'bg' => ClientStatusColors.bg(kind),
+      'fg' => ClientStatusColors.fg(kind),
+      _ => Colors.transparent,
+    };
+    return color;
+  }
+
   Widget _statusPill(BuildContext context, ClientTransmissionState state) {
-    final config = _statusConfig(state.kind);
+    final config = _clientStatusConfig(state.kind);
     return AnimatedContainer(
       duration: motionNormal,
       curve: Curves.easeOut,
@@ -481,7 +528,7 @@ class ConsumerClient extends StatelessWidget {
     );
   }
 
-  static _StatusConfig _statusConfig(ClientTransmissionStateKind kind) {
+  static _StatusConfig _clientStatusConfig(ClientTransmissionStateKind kind) {
     switch (kind) {
       case ClientTransmissionStateKind.idle:
         return const _StatusConfig(
@@ -528,6 +575,13 @@ class ConsumerClient extends StatelessWidget {
       case ClientTransmissionStateKind.configurationError:
         return const _StatusConfig(
           label: 'Error',
+          dot: Color(0xFFC4392B),
+          bg: Color(0xFFF9DEDC),
+          fg: Color(0xFFC4392B),
+        );
+      case ClientTransmissionStateKind.smsBlockedForDiagnosticVerification:
+        return const _StatusConfig(
+          label: 'SMS BLOCKED',
           dot: Color(0xFFC4392B),
           bg: Color(0xFFF9DEDC),
           fg: Color(0xFFC4392B),
@@ -946,7 +1000,11 @@ class ConsumerServer extends StatelessWidget {
                   ],
                 ),
               ),
-              _statusPill(context, state),
+              SMSWaitingIndicator(
+                isActive: state.isListening,
+                lastSender: state.lastSender,
+                messagesReceived: state.validMessagesReceived,
+              ),
             ],
           ),
           const SizedBox(height: spacingX20),
@@ -961,43 +1019,7 @@ class ConsumerServer extends StatelessWidget {
     );
   }
 
-  Widget _statusPill(BuildContext context, ServerReceiveState state) {
-    final config = _statusConfig(state.kind);
-    return AnimatedContainer(
-      duration: motionNormal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: spacingX10,
-        vertical: spacingX6,
-      ),
-      decoration: BoxDecoration(
-        color: config.bg,
-        borderRadius: BorderRadius.circular(radiusXLarge),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: config.dot,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: spacingX6),
-          Text(
-            config.label,
-            style: context.label.copyWith(
-              color: config.fg,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static _StatusConfig _statusConfig(ServerReceiveStateKind kind) {
+  static _StatusConfig _serverStatusConfig(ServerReceiveStateKind kind) {
     switch (kind) {
       case ServerReceiveStateKind.notListening:
         return const _StatusConfig(

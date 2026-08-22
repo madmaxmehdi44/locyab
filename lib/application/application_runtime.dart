@@ -34,20 +34,23 @@ class ApplicationRuntime {
   TransmissionInterval? get transmissionInterval => _cachedInterval;
   TransmissionInterval? _cachedInterval;
 
+  /// Subscriptions to child runtime state streams for forwarding.
+  List<StreamSubscription> _childSubscriptions = [];
+
   ApplicationRuntime({
     required LocationService locationService,
     required SmsService smsService,
     required PersistenceService persistence,
-  }) : _persistence = persistence,
-       _clientRuntime = ClientRuntime(
-         locationService: locationService,
-         smsService: smsService,
-         persistence: persistence,
-       ),
-       _serverRuntime = ServerRuntime(
-         smsService: smsService,
-         persistence: persistence,
-       );
+  })  : _persistence = persistence,
+        _clientRuntime = ClientRuntime(
+          locationService: locationService,
+          smsService: smsService,
+          persistence: persistence,
+        ),
+        _serverRuntime = ServerRuntime(
+          smsService: smsService,
+          persistence: persistence,
+        );
 
   /// Initializes the application: loads persisted mode and configuration.
   Future<void> initialize() async {
@@ -65,6 +68,7 @@ class ApplicationRuntime {
       await _serverRuntime.initialize();
     }
 
+    _updateState();
     _emitState();
   }
 
@@ -79,25 +83,41 @@ class ApplicationRuntime {
 
   /// Switches to Client mode.
   Future<void> switchToClient() async {
+    // Dispose previous client subscription
+    for (final sub in _childSubscriptions) {
+      sub.cancel();
+    }
+    _childSubscriptions.clear();
+
     _serverRuntime.stop();
     _serverRuntime.dispose();
     _mode = AppMode.client;
     await _persistence.saveMode(_mode);
     await _clientRuntime.initialize();
+
     _updateState();
     _emitState();
+    _forwardClientStates();
   }
 
   /// Switches to Server mode.
   Future<void> switchToServer() async {
+    // Dispose previous client subscription
+    for (final sub in _childSubscriptions) {
+      sub.cancel();
+    }
+    _childSubscriptions.clear();
+
     _clientRuntime.stop();
     _clientRuntime.dispose();
     _mode = AppMode.server;
     await _persistence.saveMode(_mode);
     await _serverRuntime.initialize();
     await _serverRuntime.start();
+
     _updateState();
     _emitState();
+    _forwardServerStates();
   }
 
   /// Starts client location transmission.
@@ -105,6 +125,7 @@ class ApplicationRuntime {
     await _clientRuntime.start();
     _updateState();
     _emitState();
+    _forwardClientStates();
   }
 
   /// Stops client location transmission.
@@ -112,6 +133,7 @@ class ApplicationRuntime {
     _clientRuntime.stop();
     _updateState();
     _emitState();
+    _forwardClientStates();
   }
 
   /// Updates the Server phone number.
@@ -135,6 +157,7 @@ class ApplicationRuntime {
     await _serverRuntime.start();
     _updateState();
     _emitState();
+    _forwardServerStates();
   }
 
   /// Server mode: stops listening for incoming SMS.
@@ -142,10 +165,15 @@ class ApplicationRuntime {
     _serverRuntime.stop();
     _updateState();
     _emitState();
+    _forwardServerStates();
   }
 
   /// Cleans up all resources.
   void dispose() {
+    for (final sub in _childSubscriptions) {
+      sub.cancel();
+    }
+    _childSubscriptions.clear();
     _clientRuntime.dispose();
     _serverRuntime.dispose();
     _stateController.close();
@@ -161,5 +189,25 @@ class ApplicationRuntime {
 
   void _emitState() {
     _stateController.add(_state);
+  }
+
+  /// Forwards all intermediate ClientRuntime states to the application stream.
+  void _forwardClientStates() {
+    _childSubscriptions.add(
+      _clientRuntime.stateStream.listen((clientState) {
+        _state = AppRuntimeState(mode: _mode, clientState: clientState);
+        _emitState();
+      }),
+    );
+  }
+
+  /// Forwards all intermediate ServerRuntime states to the application stream.
+  void _forwardServerStates() {
+    _childSubscriptions.add(
+      _serverRuntime.stateStream.listen((serverState) {
+        _state = AppRuntimeState(mode: _mode, serverState: serverState);
+        _emitState();
+      }),
+    );
   }
 }

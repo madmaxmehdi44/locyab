@@ -7,6 +7,8 @@ import '../application/app_runtime_state.dart';
 import '../services/location_service.dart';
 import '../services/persistence_service.dart';
 import '../services/sms_service.dart';
+import '../services/sms_diagnostics_gate.dart';
+import '../application/transmission_scheduler.dart';
 
 /// Client-side runtime that wires LocationService → SMS → Persistence.
 ///
@@ -33,6 +35,9 @@ class ClientRuntime {
   ClientTransmissionState _state = const ClientTransmissionState();
   StreamSubscription<LocationData>? _locationSubscription;
 
+  /// The transmission scheduler for periodic location sends.
+  final TransmissionScheduler _scheduler = TransmissionScheduler();
+
   ClientTransmissionState get state => _state;
 
   final _stateController =
@@ -45,9 +50,23 @@ class ClientRuntime {
     required this._persistence,
   });
 
+  /// Diagnostic logging — tracks every state transition for runtime diagnosis.
+  final _diagnosticLog = <String>[];
+  List<String> get diagnosticLog => List.unmodifiable(_diagnosticLog);
+  void _log(String message) {
+    _diagnosticLog.add('${DateTime.now().millisecond}: $message');
+    if (_diagnosticLog.length > 200) {
+      _diagnosticLog.removeRange(0, _diagnosticLog.length - 200);
+    }
+  }
+
   Future<ClientTransmissionState> initialize() async {
+    _log('ClientRuntime.initialize() BEGIN');
+
     final serverPhone = await _persistence.getServerPhoneNumber();
     final interval = await _persistence.getTransmissionInterval();
+
+    _log('initialize: serverPhone=$serverPhone, interval=$interval');
 
     if (serverPhone == null || serverPhone.isEmpty) {
       _state = _state.copyWith(
@@ -55,6 +74,7 @@ class ClientRuntime {
         errorMessage: 'No Server phone number configured',
       );
       _emitState();
+      _log('initialize: configurationError — no server phone');
       return _state;
     }
 
@@ -64,15 +84,23 @@ class ClientRuntime {
         errorMessage: 'No transmission interval configured',
       );
       _emitState();
+      _log('initialize: configurationError — no interval');
       return _state;
     }
 
     _state = _state.copyWith(currentInterval: interval, errorMessage: null);
     _emitState();
+    _log('initialize: configured OK — interval=${interval.description}');
     return _state;
   }
 
+  /// Starts the Client transmission cycle.
+  ///
+  /// Sets up the location stream listener and starts the transmission scheduler.
+  /// The scheduler triggers [_transmitCycle] at the configured interval.
   Future<void> start() async {
+    _log('ClientRuntime.start() BEGIN');
+
     final serverPhone = await _persistence.getServerPhoneNumber();
     final interval = await _persistence.getTransmissionInterval();
 
@@ -82,6 +110,7 @@ class ClientRuntime {
         errorMessage: 'No Server phone number configured',
       );
       _emitState();
+      _log('start: configurationError — no server phone');
       return;
     }
 
@@ -91,49 +120,77 @@ class ClientRuntime {
         errorMessage: 'No transmission interval configured',
       );
       _emitState();
+      _log('start: configurationError — no interval');
       return;
     }
 
+    // Reset to idle and start the scheduler
     _state = _state.copyWith(
       kind: ClientTransmissionStateKind.idle,
       errorMessage: null,
       clearError: true,
     );
     _emitState();
+    _log('start: state=idle, starting scheduler interval=${interval.seconds}s');
 
+    // Cancel any previous location subscription
     _locationSubscription?.cancel();
+
+    // Start listening to location updates (for live coordinate display)
     _locationSubscription = _locationService.getPositionStream().listen((data) {
       if (data.hasCoordinates && data.coordinates != null) {
         _state = _state.copyWith(lastKnownLocation: data.coordinates);
         _emitState();
+        _log('locationStream: location updated ${data.coordinates?.latitude}, ${data.coordinates?.longitude}');
       }
+    }, onError: (error) {
+      _log('locationStream: ERROR — $error');
     });
 
-    await _transmitCycle();
+    // Start the transmission scheduler immediately — first tick fires immediately
+    // via Timer.periodic(..., 0) pattern, then periodically at the interval.
+    _scheduler.start(
+      interval: interval,
+      enabled: true,
+      onTransmit: _transmitCycle,
+    );
+    _log('start: scheduler started — first transmission immediate');
   }
 
   void stop() {
+    _log('ClientRuntime.stop() BEGIN');
     _locationSubscription?.cancel();
     _locationSubscription = null;
+    _scheduler.stop();
     _state = const ClientTransmissionState(
       kind: ClientTransmissionStateKind.stopped,
     );
     _emitState();
+    _log('stop: state=stopped');
   }
 
   Future<void> updateServerPhoneNumber(String phoneNumber) async {
     await _persistence.saveServerPhoneNumber(phoneNumber);
     _state = _state.copyWith(errorMessage: null, clearError: true);
     _emitState();
+    _log('updateServerPhoneNumber: saved $phoneNumber');
   }
 
   Future<void> updateTransmissionInterval(TransmissionInterval interval) async {
     await _persistence.saveTransmissionInterval(interval);
     _state = _state.copyWith(currentInterval: interval);
+    // Restart scheduler with new interval
+    _scheduler.restart(interval: interval, onTransmit: _transmitCycle);
     _emitState();
+    _log('updateTransmissionInterval: ${interval.description}');
   }
 
+  /// Core transmission cycle: acquire location → format → send SMS.
+  ///
+  /// This is called by the [TransmissionScheduler] on each tick.
   Future<void> _transmitCycle() async {
+    _log('TRANSMIT_CYCLE BEGIN');
+
     final serverPhone = await _persistence.getServerPhoneNumber();
     if (serverPhone == null || serverPhone.isEmpty) {
       _state = _state.copyWith(
@@ -141,6 +198,7 @@ class ClientRuntime {
         errorMessage: 'No Server phone number configured',
       );
       _emitState();
+      _log('TRANSMIT_CYCLE: configurationError — no server phone');
       return;
     }
 
@@ -149,11 +207,12 @@ class ClientRuntime {
       clearError: true,
     );
     _emitState();
+    _log('TRANSMIT_CYCLE: state=acquiringLocation');
 
     LatLng? location;
     try {
-      final latLng = await _locationService.getCurrentLocation();
-      location = latLng;
+      location = await _locationService.getCurrentLocation();
+      _log('TRANSMIT_CYCLE: location acquired ${location.latitude}, ${location.longitude}');
     } on LocationServiceException catch (e) {
       _state = _state.copyWith(
         kind: ClientTransmissionStateKind.failed,
@@ -161,6 +220,7 @@ class ClientRuntime {
         clearError: false,
       );
       _emitState();
+      _log('TRANSMIT_CYCLE: location FAILED — ${e.type}: ${e.message}');
       return;
     } catch (e) {
       _state = _state.copyWith(
@@ -169,17 +229,32 @@ class ClientRuntime {
         clearError: false,
       );
       _emitState();
+      _log('TRANSMIT_CYCLE: location FAILED — ${e.toString()}');
       return;
     }
 
     _state = _state.copyWith(lastKnownLocation: location);
 
     final payload = formatter.formatLocationForSms(location);
+    _log('TRANSMIT_CYCLE: payload=$payload');
 
     _state = _state.copyWith(kind: ClientTransmissionStateKind.sendingSms);
     _emitState();
+    _log('TRANSMIT_CYCLE: state=sendingSms');
+
+    // DIAGNOSTIC GATE: Check before sending real SMS
+    if (!realSmsTransmissionAllowed) {
+      _state = _state.copyWith(
+        kind: ClientTransmissionStateKind.smsBlockedForDiagnosticVerification,
+        errorMessage: 'SMS BLOCKED FOR DIAGNOSTIC VERIFICATION',
+      );
+      _emitState();
+      _log('TRANSMIT_CYCLE: SMS BLOCKED BY DIAGNOSTIC GATE');
+      return;
+    }
 
     final sendResult = await _smsService.sendSms(serverPhone, payload);
+    _log('TRANSMIT_CYCLE: SMS result=$sendResult');
 
     final now = DateTime.now();
     if (sendResult == SmsSendResult.sent ||
@@ -191,6 +266,8 @@ class ClientRuntime {
         errorMessage: null,
         clearError: true,
       );
+      _emitState();
+      _log('TRANSMIT_CYCLE: state=sent OK');
     } else {
       final errorMsg = switch (sendResult) {
         SmsSendResult.permissionDenied =>
@@ -207,8 +284,9 @@ class ClientRuntime {
         errorMessage: errorMsg,
         clearError: false,
       );
+      _emitState();
+      _log('TRANSMIT_CYCLE: state=failed — $errorMsg');
     }
-    _emitState();
   }
 
   String _translateLocationError(LocationServiceException e) {
@@ -237,5 +315,6 @@ class ClientRuntime {
   void dispose() {
     stop();
     _stateController.close();
+    _log('ClientRuntime.dispose()');
   }
 }
